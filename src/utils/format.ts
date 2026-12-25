@@ -98,6 +98,23 @@ export function formatSplitPdfName(
   return `mellowbind-part-${seq}${cleanLabel}.pdf`;
 }
 
+/**
+ * Resolves an optional user-supplied export filename against a default name and target extension.
+ * Strips at most one trailing .pdf/.png/.zip before sanitizing while preserving dotted names like v2.1.
+ */
+export function resolveExportFilename(
+  customName: string | undefined,
+  defaultFilename: string,
+  ext: '.pdf' | '.png' | '.zip',
+): string {
+  const trimmed = customName?.trim() ?? '';
+  if (!trimmed) return defaultFilename;
+  const stripped = trimmed.replace(/\.(pdf|png|zip)$/i, '').trim();
+  if (!stripped) return defaultFilename;
+  const base = sanitizeBaseName(`${stripped}._`);
+  return `${base}${ext}`;
+}
+
 export interface ParsedPageRange {
   label: string;
   /** Zero-based page indices. */

@@ -1,19 +1,26 @@
 import { store } from '../state/store';
-import type { ExportSplitInput } from '../pdf/exportPdf';
+import {
+  getDefaultPdfFilename,
+  getDefaultSplitFilename,
+  type ExportSplitInput,
+} from '../pdf/exportPdf';
+import { getDefaultPngFilename } from '../pdf/exportPng';
 import { escapeHtml } from '../utils/format';
 
 export type ExportChoice = 'all' | 'selected' | 'png';
 
 export interface ExportModalCallbacks {
-  onExportAll: () => void;
-  onExportSelected: () => void;
-  onExportSplit: (parts: ExportSplitInput[]) => void;
-  onExportPng: () => void;
+  onExportAll: (customName?: string) => void;
+  onExportSelected: (customName?: string) => void;
+  onExportSplit: (parts: ExportSplitInput[], customName?: string) => void;
+  onExportPng: (customName?: string) => void;
 }
 
 export class ExportModal {
   private backdrop: HTMLDivElement;
   private choiceGrid: HTMLDivElement;
+  private filenameInput: HTMLInputElement;
+  private filenameExtEl: HTMLSpanElement;
   private scrubInput: HTMLInputElement;
   private flattenInput: HTMLInputElement;
   private primaryBtn: HTMLButtonElement;
@@ -68,6 +75,51 @@ export class ExportModal {
     this.choiceGrid.setAttribute('aria-label', 'Export format');
     this.choiceGrid.className = 'grid grid-cols-1 sm:grid-cols-3 gap-3';
 
+    // Optional custom output filename with live default placeholder and extension suffix.
+    const filenameWrap = document.createElement('div');
+    filenameWrap.className = 'space-y-1.5';
+
+    const filenameHeader = document.createElement('div');
+    filenameHeader.className = 'flex flex-wrap items-center justify-between gap-2';
+
+    const filenameLabel = document.createElement('label');
+    filenameLabel.htmlFor = 'export-custom-filename';
+    filenameLabel.className = 'text-xs font-semibold text-ink';
+    filenameLabel.textContent = 'File name';
+
+    const filenameHint = document.createElement('span');
+    filenameHint.className = 'font-mono text-[10px] font-medium text-ink-soft';
+    filenameHint.textContent = 'Optional · blank uses default';
+
+    filenameHeader.append(filenameLabel, filenameHint);
+
+    const inputShell = document.createElement('div');
+    inputShell.className =
+      'flex items-center overflow-hidden rounded-xl border border-rule bg-[#FAF6EE] transition-colors focus-within:border-forest focus-within:ring-2 focus-within:ring-forest/20';
+
+    this.filenameInput = document.createElement('input');
+    this.filenameInput.type = 'text';
+    this.filenameInput.id = 'export-custom-filename';
+    this.filenameInput.autocomplete = 'off';
+    this.filenameInput.spellcheck = false;
+    this.filenameInput.maxLength = 120;
+    this.filenameInput.className =
+      'min-w-0 flex-1 bg-transparent px-3.5 py-2.5 font-mono text-xs sm:text-[13px] text-ink placeholder:text-ink-soft/70 focus-visible:outline-none disabled:opacity-50';
+    this.filenameInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !this.primaryBtn.disabled) {
+        e.preventDefault();
+        this.primaryBtn.click();
+      }
+    });
+
+    this.filenameExtEl = document.createElement('span');
+    this.filenameExtEl.className =
+      'shrink-0 border-l border-rule/80 bg-desk/70 px-3 py-2.5 font-mono text-xs font-bold text-ink-soft select-none';
+    this.filenameExtEl.textContent = '.pdf';
+
+    inputShell.append(this.filenameInput, this.filenameExtEl);
+    filenameWrap.append(filenameHeader, inputShell);
+
     // Synced privacy/form options.
     const optsRow = document.createElement('div');
     optsRow.className =
@@ -94,7 +146,7 @@ export class ExportModal {
     });
 
     optsRow.append(scrub.label, flatten.label);
-    body.append(this.choiceGrid, optsRow);
+    body.append(this.choiceGrid, filenameWrap, optsRow);
 
     const footer = document.createElement('div');
     footer.className =
@@ -113,22 +165,26 @@ export class ExportModal {
       'btn-press inline-flex items-center justify-center gap-2 rounded-xl bg-forest px-5 py-2.5 text-sm font-semibold text-[#FCFBF7] shadow-[0_6px_18px_rgba(53,94,82,0.24)] hover:bg-forest-hover disabled:opacity-45 disabled:pointer-events-none cursor-pointer w-full sm:w-auto';
     this.primaryBtn.addEventListener('click', () => {
       if (store.exportBusy) return;
+      const customName = this.filenameInput.value.trim() || undefined;
       if (this.choice === 'all') {
-        const useCuts = store.mode === 'split' && store.getSplitGroups().length >= 2;
+        const groups = store.getSplitGroups();
+        const useCuts = store.mode === 'split' && groups.length >= 2;
         this.close();
         if (useCuts) {
-          const groups = store.getSplitGroups();
-          callbacks.onExportSplit(groups.map((g) => ({ label: g.label, items: g.items })));
+          callbacks.onExportSplit(
+            groups.map((g) => ({ label: g.label, items: g.items })),
+            customName,
+          );
         } else {
-          callbacks.onExportAll();
+          callbacks.onExportAll(customName);
         }
       } else if (this.choice === 'selected') {
         if (store.selectedCount === 0) return;
         this.close();
-        callbacks.onExportSelected();
+        callbacks.onExportSelected(customName);
       } else {
         this.close();
-        callbacks.onExportPng();
+        callbacks.onExportPng(customName);
       }
     });
 
@@ -204,6 +260,7 @@ export class ExportModal {
       this.choice = 'all';
     }
 
+    this.filenameInput.value = '';
     this.openState = true;
     this.backdrop.classList.remove('hidden');
     this.backdrop.classList.add('flex');
@@ -241,8 +298,9 @@ export class ExportModal {
     const total = store.items.length;
     const files = store.activeSourceCount;
     const selected = store.selectedCount;
-    const useCuts = store.mode === 'split' && store.getSplitGroups().length >= 2;
-    const splitGroupCount = useCuts ? store.getSplitGroups().length : 1;
+    const splitGroups = store.getSplitGroups();
+    const useCuts = store.mode === 'split' && splitGroups.length >= 2;
+    const splitGroupCount = useCuts ? splitGroups.length : 1;
 
     this.subtitleEl.textContent = `${total} ${total === 1 ? 'page' : 'pages'} · ${files} ${files === 1 ? 'file' : 'files'}${selected > 0 ? ` · ${selected} selected` : ''}`;
     this.scrubInput.checked = store.options.scrubMetadata;
@@ -347,5 +405,22 @@ export class ExportModal {
       this.primaryBtn.textContent =
         pngCount === 1 ? 'Download PNG (1 page)' : `Download PNG ZIP (${pngCount} pages)`;
     }
+
+    const defaultFilename =
+      this.choice === 'all'
+        ? useCuts
+          ? getDefaultSplitFilename(splitGroups.map((g) => ({ label: g.label, items: g.items })))
+          : getDefaultPdfFilename(store.items, 'all')
+        : this.choice === 'selected'
+          ? getDefaultPdfFilename(store.getSelectedItems(), 'selected')
+          : getDefaultPngFilename(selected > 0 ? store.getSelectedItems() : store.items);
+    const extMatch = defaultFilename.match(/\.(pdf|png|zip)$/i);
+    const ext = extMatch ? extMatch[0].toLowerCase() : '.pdf';
+    const placeholderStem = extMatch
+      ? defaultFilename.slice(0, -extMatch[0].length)
+      : defaultFilename;
+    this.filenameInput.placeholder = placeholderStem;
+    this.filenameInput.disabled = store.exportBusy;
+    this.filenameExtEl.textContent = ext;
   }
 }

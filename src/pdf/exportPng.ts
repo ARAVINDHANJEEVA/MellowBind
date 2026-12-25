@@ -7,8 +7,21 @@ import {
   formatSinglePngName,
   formatZipEntryName,
   normalizeRotation,
+  resolveExportFilename,
   uniqueZipEntryName,
 } from '../utils/format';
+
+export function getDefaultPngFilename(items: PageItem[]): string {
+  if (items.length === 1) {
+    const item = items[0];
+    const source = store.sources.get(item.sourceId);
+    if (source) {
+      return formatSinglePngName(source.name, item.pageIndex, source.kind === 'image');
+    }
+    return 'mellowbind-page.png';
+  }
+  return 'mellowbind-pages.zip';
+}
 
 const MAX_CANVAS_DIM = 4096;
 const MAX_CANVAS_AREA = 16_000_000; // Safari/iOS safe ceiling (~16 MP)
@@ -148,6 +161,7 @@ function createZipBlob(entries: Record<string, Uint8Array>): Promise<Blob> {
 export async function exportPngs(
   items: PageItem[],
   onProgress?: (current: number, total: number) => void,
+  customName?: string,
 ): Promise<ExportPngResult> {
   if (items.length === 0) {
     throw new Error('No pages to export as PNG.');
@@ -163,7 +177,8 @@ export async function exportPngs(
       source.kind === 'pdf'
         ? await renderPdfPageToPng(source, item)
         : await renderImageToPng(source, item);
-    const filename = formatSinglePngName(source.name, item.pageIndex, source.kind === 'image');
+    const defaultName = formatSinglePngName(source.name, item.pageIndex, source.kind === 'image');
+    const filename = resolveExportFilename(customName, defaultName, '.png');
     triggerDownload(new Blob([new Uint8Array(bytes)], { type: 'image/png' }), filename);
     return { pageCount: 1, filename, isZip: false };
   }
@@ -197,7 +212,7 @@ export async function exportPngs(
     throw new Error('None of the selected pages are available to export.');
   }
 
-  const filename = 'mellowbind-pages.zip';
+  const filename = resolveExportFilename(customName, 'mellowbind-pages.zip', '.zip');
   const zipBlob = await createZipBlob(entries);
   triggerDownload(zipBlob, filename);
 

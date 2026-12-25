@@ -7,6 +7,7 @@ import { triggerDownload } from '../utils/download';
 import {
   formatSplitPdfName,
   normalizeRotation,
+  resolveExportFilename,
   sanitizeBaseName,
   uniqueZipEntryName,
 } from '../utils/format';
@@ -28,7 +29,7 @@ export interface ExportSplitResult {
   isZip: boolean;
 }
 
-function buildExportFilename(items: PageItem[], mode: 'all' | 'selected'): string {
+export function getDefaultPdfFilename(items: PageItem[], mode: 'all' | 'selected'): string {
   const uniqueSources = new Set(items.map((item) => item.sourceId));
   if (uniqueSources.size === 1) {
     const onlySourceId = items[0]?.sourceId;
@@ -39,6 +40,14 @@ function buildExportFilename(items: PageItem[], mode: 'all' | 'selected'): strin
     }
   }
   return mode === 'selected' ? 'mellowbind-selected.pdf' : 'mellowbind-merged.pdf';
+}
+
+export function getDefaultSplitFilename(parts: ExportSplitInput[]): string {
+  const validParts = parts.filter((part) => part.items.length > 0);
+  if (validParts.length === 1) {
+    return formatSplitPdfName(0, 1, validParts[0].label);
+  }
+  return 'mellowbind-split.zip';
 }
 
 interface BuildCache {
@@ -194,13 +203,14 @@ export async function exportPdf(
   items: PageItem[],
   options: ExportOptions,
   mode: 'all' | 'selected',
+  customName?: string,
 ): Promise<ExportPdfResult> {
   if (items.length === 0) {
     throw new Error('No pages to export.');
   }
 
   const built = await buildSinglePdfBytes(items, options);
-  const filename = buildExportFilename(items, mode);
+  const filename = resolveExportFilename(customName, getDefaultPdfFilename(items, mode), '.pdf');
   const blob = new Blob([new Uint8Array(built.bytes)], { type: 'application/pdf' });
   triggerDownload(blob, filename);
 
@@ -226,6 +236,7 @@ export async function exportSplitPdfs(
   parts: ExportSplitInput[],
   options: ExportOptions,
   onProgress?: (current: number, total: number) => void,
+  customName?: string,
 ): Promise<ExportSplitResult> {
   const validParts = parts.filter((part) => part.items.length > 0);
   if (validParts.length === 0) {
@@ -240,7 +251,11 @@ export async function exportSplitPdfs(
     const part = validParts[0];
     onProgress?.(1, 1);
     const built = await buildSinglePdfBytes(part.items, options, cache);
-    const filename = formatSplitPdfName(0, 1, part.label);
+    const filename = resolveExportFilename(
+      customName,
+      formatSplitPdfName(0, 1, part.label),
+      '.pdf',
+    );
     triggerDownload(new Blob([new Uint8Array(built.bytes)], { type: 'application/pdf' }), filename);
     return {
       partCount: 1,
@@ -262,7 +277,7 @@ export async function exportSplitPdfs(
     totalPages += built.pageCount;
   }
 
-  const filename = 'mellowbind-split.zip';
+  const filename = resolveExportFilename(customName, 'mellowbind-split.zip', '.zip');
   const zipBlob = await createZipBlob(entries);
   triggerDownload(zipBlob, filename);
 

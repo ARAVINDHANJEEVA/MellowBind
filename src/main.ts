@@ -122,14 +122,14 @@ function handleUndo(): void {
   }
 }
 
-async function runExportPdf(mode: 'all' | 'selected'): Promise<void> {
+async function runExportPdf(mode: 'all' | 'selected', customName?: string): Promise<void> {
   if (store.exportBusy) return;
   const targetItems = mode === 'selected' ? store.getSelectedItems() : store.items;
   if (targetItems.length === 0) return;
 
   store.setExportState(true, 'Building PDF…');
   try {
-    const result = await exportPdf(targetItems, store.options, mode);
+    const result = await exportPdf(targetItems, store.options, mode, customName);
     showToast(
       `Downloaded ${result.filename} (${result.pageCount} ${result.pageCount === 1 ? 'page' : 'pages'}).`,
       'success',
@@ -142,14 +142,19 @@ async function runExportPdf(mode: 'all' | 'selected'): Promise<void> {
   }
 }
 
-async function runExportSplit(parts: ExportSplitInput[]): Promise<void> {
+async function runExportSplit(parts: ExportSplitInput[], customName?: string): Promise<void> {
   if (store.exportBusy || parts.length === 0) return;
 
   store.setExportState(true, `Splitting 0 / ${parts.length}…`);
   try {
-    const result = await exportSplitPdfs(parts, store.options, (current, total) => {
-      store.setExportState(true, `Building PDF ${current} / ${total}…`);
-    });
+    const result = await exportSplitPdfs(
+      parts,
+      store.options,
+      (current, total) => {
+        store.setExportState(true, `Building PDF ${current} / ${total}…`);
+      },
+      customName,
+    );
     showToast(
       result.isZip
         ? `Downloaded ${result.filename} (${result.partCount} PDFs).`
@@ -164,7 +169,7 @@ async function runExportSplit(parts: ExportSplitInput[]): Promise<void> {
   }
 }
 
-async function runExportPng(): Promise<void> {
+async function runExportPng(customName?: string): Promise<void> {
   if (store.exportBusy) return;
   const selected = store.getSelectedItems();
   const targetItems = selected.length > 0 ? selected : store.items;
@@ -172,9 +177,13 @@ async function runExportPng(): Promise<void> {
 
   store.setExportState(true, `Rendering 0 / ${targetItems.length}…`);
   try {
-    const result = await exportPngs(targetItems, (current, total) => {
-      store.setExportState(true, `Rendering ${current} / ${total}…`);
-    });
+    const result = await exportPngs(
+      targetItems,
+      (current, total) => {
+        store.setExportState(true, `Rendering ${current} / ${total}…`);
+      },
+      customName,
+    );
     showToast(
       result.isZip
         ? `Downloaded ${result.filename} (${result.pageCount} PNGs).`
@@ -190,17 +199,17 @@ async function runExportPng(): Promise<void> {
 }
 
 const exportModal = new ExportModal({
-  onExportAll: () => {
-    void runExportPdf('all');
+  onExportAll: (customName) => {
+    void runExportPdf('all', customName);
   },
-  onExportSelected: () => {
-    void runExportPdf('selected');
+  onExportSelected: (customName) => {
+    void runExportPdf('selected', customName);
   },
-  onExportSplit: (parts) => {
-    void runExportSplit(parts);
+  onExportSplit: (parts, customName) => {
+    void runExportSplit(parts, customName);
   },
-  onExportPng: () => {
-    void runExportPng();
+  onExportPng: (customName) => {
+    void runExportPng(customName);
   },
 });
 
