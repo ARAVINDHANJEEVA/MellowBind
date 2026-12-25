@@ -1,0 +1,310 @@
+import Sortable from 'sortablejs';
+import { store } from '../state/store';
+import { SOURCE_ACCENTS } from '../types';
+import { showToast } from './toast';
+import { ThumbnailRenderer } from './thumbnails';
+
+const UP_ICON =
+  '<svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>';
+const DOWN_ICON =
+  '<svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
+const DELETE_ICON =
+  '<svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>';
+const GRIP_ICON =
+  '<svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/></svg>';
+
+export class MergeView {
+  readonly element: HTMLDivElement;
+  private listEl: HTMLDivElement;
+  private sortable: Sortable;
+  private thumbnails = new ThumbnailRenderer();
+  private canvasList: HTMLCanvasElement[] = [];
+
+  constructor() {
+    this.element = document.createElement('div');
+    this.element.id = 'merge-view';
+    this.element.className = 'hidden max-w-4xl mx-auto';
+
+    this.listEl = document.createElement('div');
+    this.listEl.id = 'merge-file-list';
+    this.listEl.className = 'flex flex-col gap-3';
+
+    this.element.append(this.listEl);
+
+    this.sortable = Sortable.create(this.listEl, {
+      animation: 200,
+      easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+      ghostClass: 'card-ghost',
+      chosenClass: 'card-chosen',
+      filter: 'button, input, label, .no-drag',
+      preventOnFilter: false,
+      onEnd: () => {
+        if (store.exportBusy) return;
+        const orderedSourceIds = Array.from(this.listEl.children)
+          .map((child) => (child as HTMLElement).dataset.sourceId)
+          .filter((id): id is string => Boolean(id));
+        if (store.reorderSources(orderedSourceIds)) {
+          showToast('Updated file order.', 'info', 2000);
+        }
+      },
+    });
+  }
+
+  private setControlsBusy(busy: boolean): void {
+    const controls = this.listEl.querySelectorAll<HTMLButtonElement | HTMLInputElement>(
+      'button, input',
+    );
+    for (const el of controls) {
+      if (busy) {
+        if (!el.disabled) {
+          el.dataset.busyLocked = '1';
+          el.disabled = true;
+        }
+      } else if (el.dataset.busyLocked === '1') {
+        delete el.dataset.busyLocked;
+        el.disabled = false;
+      }
+    }
+  }
+
+  sync(reason = 'items'): void {
+    const visible = store.mode === 'merge' && store.items.length > 0;
+    this.element.classList.toggle('hidden', !visible);
+    this.sortable.option('disabled', store.exportBusy);
+    if (!visible) return;
+
+    // Avoid tearing down DOM (and wiping typed range inputs) on unrelated store updates.
+    if (
+      reason === 'metadata' ||
+      reason === 'options' ||
+      reason === 'selection' ||
+      reason === 'layout' ||
+      reason === 'splits'
+    ) {
+      return;
+    }
+    if (reason === 'export') {
+      this.setControlsBusy(store.exportBusy);
+      return;
+    }
+
+    for (const canvas of this.canvasList) {
+      this.thumbnails.unobserve(canvas);
+    }
+    this.canvasList = [];
+    this.listEl.replaceChildren();
+
+    const groups = store.getSourceGroups();
+    groups.forEach((group, idx) => {
+      const { source, items } = group;
+      const accent = SOURCE_ACCENTS[(source.accentIndex ?? 0) % SOURCE_ACCENTS.length];
+
+      const row = document.createElement('div');
+      row.dataset.sourceId = source.id;
+      row.className = [
+        'relative flex flex-col sm:flex-row sm:items-center gap-3',
+        'rounded-2xl border border-rule bg-surface p-3.5',
+        'shadow-[0_2px_10px_rgba(27,23,20,0.05)] transition-all hover:border-[#B9AA91] hover:shadow-[0_8px_22px_rgba(27,23,20,0.1)]',
+        'cursor-grab active:cursor-grabbing',
+      ].join(' ');
+
+      const left = document.createElement('div');
+      left.className = 'flex items-center gap-3 flex-1 min-w-0';
+
+      const grip = document.createElement('span');
+      grip.className = 'text-ink-soft/60 shrink-0';
+      grip.innerHTML = GRIP_ICON;
+
+      const orderBadge = document.createElement('span');
+      orderBadge.className =
+        'shrink-0 font-mono text-xs font-bold tabular-nums rounded-lg bg-desk/80 border border-rule px-2 py-1 text-ink';
+      orderBadge.textContent = String(idx + 1).padStart(2, '0');
+
+      const thumbBox = document.createElement('div');
+      thumbBox.className =
+        'relative h-14 w-14 p-1 shrink-0 overflow-hidden rounded-lg bg-[#E7DED0] border border-rule/80 flex items-center justify-center';
+
+      if (source.kind === 'pdf') {
+        const canvas = document.createElement('canvas');
+        canvas.className =
+          'max-w-full max-h-full w-auto h-auto bg-white shadow-xs opacity-0 transition-opacity duration-200';
+        if (items[0].rotation !== 0) {
+          canvas.style.transform = `rotate(${items[0].rotation}deg)`;
+        }
+        thumbBox.append(canvas);
+        this.canvasList.push(canvas);
+        this.thumbnails.observe(canvas, source.id, items[0].pageIndex, (failed) => {
+          if (!canvas.isConnected) return;
+          if (failed) {
+            const fallback = document.createElement('span');
+            fallback.className = 'text-[9px] font-mono font-semibold text-ink-soft';
+            fallback.textContent = 'PDF';
+            thumbBox.replaceChildren(fallback);
+          } else {
+            canvas.classList.remove('opacity-0');
+          }
+        });
+      } else {
+        const img = document.createElement('img');
+        img.src = source.imageUrl ?? '';
+        img.alt = '';
+        img.draggable = false;
+        img.className = 'max-w-full max-h-full w-auto h-auto object-contain';
+        if (items[0].rotation !== 0) {
+          img.style.transform = `rotate(${items[0].rotation}deg)`;
+        }
+        thumbBox.append(img);
+      }
+
+      const info = document.createElement('div');
+      info.className = 'min-w-0 flex-1';
+
+      const nameEl = document.createElement('div');
+      nameEl.className = 'flex items-center gap-1.5 text-sm font-bold text-ink min-w-0';
+      const dotEl = document.createElement('span');
+      dotEl.className = 'h-2.5 w-2.5 shrink-0 rounded-full';
+      dotEl.style.backgroundColor = accent.dot;
+      const nameText = document.createElement('span');
+      nameText.className = 'truncate';
+      nameText.title = source.name;
+      nameText.textContent = source.name;
+      nameEl.append(dotEl, nameText);
+
+      const metaRow = document.createElement('div');
+      metaRow.className = 'mt-1 flex flex-wrap items-center gap-2 text-xs';
+
+      const countBadge = document.createElement('span');
+      countBadge.className = 'rounded-md px-1.5 py-0.5 font-mono text-[10px] font-bold';
+      countBadge.style.backgroundColor = accent.bg;
+      countBadge.style.color = accent.text;
+      countBadge.textContent =
+        source.kind === 'pdf'
+          ? items.length === source.pageCount
+            ? `${source.pageCount} ${source.pageCount === 1 ? 'page' : 'pages'}`
+            : `${items.length} of ${source.pageCount} pages`
+          : source.mimeType === 'image/png'
+            ? 'PNG image'
+            : 'JPG image';
+
+      metaRow.append(countBadge);
+      info.append(nameEl, metaRow);
+      left.append(grip, orderBadge, thumbBox, info);
+
+      const controls = document.createElement('div');
+      controls.className = 'no-drag flex flex-wrap items-center gap-2 sm:justify-end';
+
+      if (source.kind === 'pdf' && source.pageCount > 1) {
+        const trimForm = document.createElement('form');
+        trimForm.className = 'flex flex-wrap sm:flex-nowrap items-center gap-1.5';
+
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.placeholder = `1-${source.pageCount}`;
+        input.title = `Keep specific pages from ${source.name} (e.g. 1-3, 5)`;
+        input.ariaLabel = `Page range to keep from ${source.name}`;
+        input.className =
+          'h-8 w-20 sm:w-24 rounded-lg border border-rule bg-[#FAF6EE] px-2.5 font-mono text-xs text-ink focus-visible:outline-2 focus-visible:outline-forest focus-visible:outline-offset-1';
+
+        const applyBtn = document.createElement('button');
+        applyBtn.type = 'submit';
+        applyBtn.textContent = 'Keep';
+        applyBtn.className =
+          'btn-press whitespace-nowrap inline-flex h-8 items-center rounded-lg border border-rule bg-surface px-2.5 text-xs font-semibold text-ink hover:border-forest hover:bg-sage-wash disabled:opacity-40 disabled:pointer-events-none cursor-pointer';
+
+        trimForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          if (store.exportBusy) return;
+          const res = store.applySourceRange(source.id, input.value);
+          if (!res.ok) {
+            showToast(res.error ?? 'Invalid page range.', 'warning', 4500);
+          } else {
+            showToast(
+              `Kept ${res.kept} ${res.kept === 1 ? 'page' : 'pages'} from "${source.name}".`,
+              'success',
+              2500,
+            );
+          }
+        });
+
+        trimForm.append(input, applyBtn);
+
+        if (items.length < source.pageCount) {
+          const resetBtn = document.createElement('button');
+          resetBtn.type = 'button';
+          resetBtn.textContent = 'All';
+          resetBtn.title = `Restore all ${source.pageCount} pages from ${source.name}`;
+          resetBtn.ariaLabel = `Restore all ${source.pageCount} pages from ${source.name}`;
+          resetBtn.className =
+            'btn-press whitespace-nowrap inline-flex h-8 items-center rounded-lg border border-forest/30 bg-sage-wash px-2.5 text-xs font-semibold text-forest hover:bg-forest hover:text-white disabled:opacity-40 disabled:pointer-events-none cursor-pointer';
+          resetBtn.addEventListener('click', () => {
+            if (store.exportBusy) return;
+            const res = store.applySourceRange(source.id, `1-${source.pageCount}`);
+            if (res.ok) {
+              showToast(`Restored all ${source.pageCount} pages from "${source.name}".`, 'info', 2200);
+            }
+          });
+          trimForm.append(resetBtn);
+        }
+
+        controls.append(trimForm);
+      }
+
+      const upBtn = document.createElement('button');
+      upBtn.type = 'button';
+      upBtn.title = 'Move file up';
+      upBtn.ariaLabel = `Move ${source.name} up`;
+      upBtn.disabled = idx === 0;
+      upBtn.className =
+        'btn-press flex h-8 w-8 items-center justify-center rounded-lg border border-rule bg-surface text-ink hover:bg-sage-wash hover:border-forest disabled:opacity-35 disabled:pointer-events-none cursor-pointer';
+      upBtn.innerHTML = UP_ICON;
+      upBtn.addEventListener('click', () => {
+        if (store.exportBusy) return;
+        const ids = groups.map((g) => g.source.id);
+        [ids[idx - 1], ids[idx]] = [ids[idx], ids[idx - 1]];
+        store.reorderSources(ids);
+      });
+
+      const downBtn = document.createElement('button');
+      downBtn.type = 'button';
+      downBtn.title = 'Move file down';
+      downBtn.ariaLabel = `Move ${source.name} down`;
+      downBtn.disabled = idx === groups.length - 1;
+      downBtn.className =
+        'btn-press flex h-8 w-8 items-center justify-center rounded-lg border border-rule bg-surface text-ink hover:bg-sage-wash hover:border-forest disabled:opacity-35 disabled:pointer-events-none cursor-pointer';
+      downBtn.innerHTML = DOWN_ICON;
+      downBtn.addEventListener('click', () => {
+        if (store.exportBusy) return;
+        const ids = groups.map((g) => g.source.id);
+        [ids[idx], ids[idx + 1]] = [ids[idx + 1], ids[idx]];
+        store.reorderSources(ids);
+      });
+
+      const removeBtn = document.createElement('button');
+      removeBtn.type = 'button';
+      removeBtn.title = `Remove all pages from ${source.name}`;
+      removeBtn.ariaLabel = `Remove ${source.name}`;
+      removeBtn.className =
+        'btn-press flex h-8 w-8 items-center justify-center rounded-lg border border-terracotta/30 bg-terracotta-wash text-terracotta hover:bg-terracotta hover:text-white disabled:opacity-40 disabled:pointer-events-none cursor-pointer';
+      removeBtn.innerHTML = DELETE_ICON;
+      removeBtn.addEventListener('click', () => {
+        if (store.exportBusy) return;
+        const removed = store.removeSource(source.id);
+        if (removed > 0) {
+          showToast(
+            `Removed "${source.name}" (${removed} ${removed === 1 ? 'page' : 'pages'}). Press Ctrl/Cmd+Z to undo.`,
+            'info',
+            3000,
+          );
+        }
+      });
+
+      controls.append(upBtn, downBtn, removeBtn);
+      row.append(left, controls);
+      this.listEl.append(row);
+    });
+
+    if (store.exportBusy) {
+      this.setControlsBusy(true);
+    }
+  }
+}

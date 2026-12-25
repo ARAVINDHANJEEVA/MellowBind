@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="MellowBind">
+  <rect width="128" height="128" rx="28" fill="#1F564A" />
+  <rect x="30" y="24" width="60" height="76" rx="9" fill="#F1ECE3" />
+  <rect x="38" y="32" width="60" height="76" rx="9" fill="#DCECE6" stroke="#BED6CD" stroke-width="2" />
+  <path d="M46 42h44v56a4 4 0 0 1-4 4H50a4 4 0 0 1-4-4V42Z" fill="#FFFEFB" />
+  <path d="M62 24h16v28l-8-6-8 6V24Z" fill="#C46042" />
+  <rect x="52" y="60" width="32" height="4" rx="2" fill="#D7CEC0" />
+  <rect x="52" y="72" width="24" height="4" rx="2" fill="#D7CEC0" />
+  <rect x="52" y="84" width="28" height="4" rx="2" fill="#D7CEC0" />
+</svg>

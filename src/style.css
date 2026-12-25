@@ -1,0 +1,529 @@
+@import "@fontsource-variable/fraunces/opsz.css";
+@import "@fontsource-variable/manrope/index.css";
+@import "@fontsource-variable/jetbrains-mono/index.css";
+@import "tailwindcss";
+
+@theme {
+  /* Refined Botanical Atelier palette — richer, fresher, calmer, zero muddiness. */
+  --color-desk: #F1ECE3;
+  --color-desk-deep: #E5DCD0;
+  --color-surface: #FFFEFB;
+  --color-rule: #D7CEC0;
+  --color-ink: #1F1B18;
+  --color-ink-soft: #595048;
+  --color-forest: #1F564A;
+  --color-forest-hover: #164238;
+  --color-forest-mid: #2B6E5F;
+  --color-sage-wash: #DCECE6;
+  --color-copper: #C46042;
+  --color-copper-hover: #AA4F34;
+  --color-amber: #C9872B;
+  --color-terracotta: #B94C35;
+  --color-terracotta-wash: #F9EAE4;
+  --font-serif: "Fraunces Variable", Georgia, "Times New Roman", serif;
+  --font-sans: "Manrope Variable", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--color-desk);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    letter-spacing: -0.01em;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: clip;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font-family: inherit;
+    letter-spacing: inherit;
+  }
+
+  :is(button, [role="button"], [role="tab"], [role="radio"], a, input, select, textarea):focus-visible {
+    outline: 2px solid var(--color-forest);
+    outline-offset: 2px;
+  }
+}
+
+/* Luminous botanical-sunrise canvas for the Workspace — calm half-intensity echo of Home. */
+.desk-surface {
+  background-color: var(--color-desk);
+  background-image:
+    radial-gradient(ellipse 68% 54% at 88% 4%, rgba(143, 196, 179, 0.34), transparent 62%),
+    radial-gradient(ellipse 58% 48% at 8% 96%, rgba(226, 168, 140, 0.3), transparent 64%),
+    radial-gradient(ellipse 46% 38% at 48% 8%, rgba(242, 206, 142, 0.2), transparent 66%),
+    linear-gradient(180deg, #F8F4ED 0%, #F1EBE1 52%, #E8E0D4 100%);
+  background-attachment: fixed;
+}
+
+@media (max-width: 768px), (hover: none) {
+  .desk-surface {
+    background-attachment: scroll;
+  }
+}
+
+/* Home-screen atmospheric studio backdrop (pure CSS + inline data: SVG noise, zero network). */
+.landing-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 68% 60% at 82% 24%, rgba(137, 194, 176, 0.6) 0%, transparent 64%),
+    radial-gradient(ellipse 58% 54% at 12% 86%, rgba(228, 168, 140, 0.56) 0%, transparent 66%),
+    radial-gradient(ellipse 46% 42% at 48% 12%, rgba(244, 208, 146, 0.44) 0%, transparent 68%),
+    linear-gradient(135deg, #F7F2E9 0%, #EFE7D9 48%, #E4DDD1 100%);
+}
+
+/* Subtle cotton-rag paper texture (allowed by CSP img-src 'self' blob: data:). */
+.paper-grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.055;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 240px 240px;
+  mix-blend-mode: multiply;
+}
+
+/* Soft masked architectural cutting-mat rule lines */
+.studio-grid-lines {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(96, 86, 74, 0.085) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(96, 86, 74, 0.085) 1px, transparent 1px);
+  background-size: 64px 64px;
+  background-position: center center;
+  mask-image: radial-gradient(ellipse 82% 76% at 54% 46%, #000 18%, transparent 78%);
+  -webkit-mask-image: radial-gradient(ellipse 82% 76% at 54% 46%, #000 18%, transparent 78%);
+}
+
+/* Diagonal morning window light beam */
+.sunbeam-wash {
+  position: absolute;
+  top: -18%;
+  right: 8%;
+  width: 58vw;
+  max-width: 780px;
+  height: 135%;
+  transform: rotate(19deg);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 252, 244, 0.34) 38%,
+    rgba(255, 252, 244, 0.56) 52%,
+    rgba(255, 252, 244, 0.16) 70%,
+    transparent 100%
+  );
+  filter: blur(26px);
+}
+
+/* Soft drifting botanical/mineral color washes */
+.ambient-orb {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(68px);
+  will-change: transform;
+}
+
+.ambient-orb-sage {
+  top: -10%;
+  right: -5%;
+  width: 38rem;
+  height: 38rem;
+  background: radial-gradient(circle, rgba(31, 86, 74, 0.36) 0%, rgba(53, 126, 108, 0.16) 46%, transparent 72%);
+  animation: orb-drift-a 22s ease-in-out infinite;
+}
+
+.ambient-orb-clay {
+  bottom: -14%;
+  left: -6%;
+  width: 36rem;
+  height: 36rem;
+  background: radial-gradient(circle, rgba(196, 96, 66, 0.34) 0%, rgba(214, 130, 102, 0.15) 48%, transparent 74%);
+  animation: orb-drift-b 26s ease-in-out infinite;
+}
+
+.ambient-orb-ochre {
+  top: 22%;
+  left: 28%;
+  width: 28rem;
+  height: 28rem;
+  background: radial-gradient(circle, rgba(218, 162, 70, 0.28) 0%, rgba(218, 162, 70, 0.1) 50%, transparent 74%);
+  animation: orb-drift-c 30s ease-in-out infinite;
+}
+
+@keyframes orb-drift-a {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(-28px, 24px) scale(1.06); }
+}
+
+@keyframes orb-drift-b {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(32px, -20px) scale(1.08); }
+}
+
+@keyframes orb-drift-c {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(-18px, -26px) scale(1.05); }
+}
+
+.font-display {
+  font-family: var(--font-serif);
+  font-variation-settings: "opsz" 72;
+  letter-spacing: -0.028em;
+}
+
+.font-mono {
+  font-family: var(--font-mono);
+  letter-spacing: -0.02em;
+}
+
+.btn-press {
+  transition:
+    transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    box-shadow 180ms ease;
+}
+
+.btn-press:active:not(:disabled) {
+  transform: scale(0.97) translateY(0.5px);
+}
+
+/* Page card physics */
+.page-card {
+  box-shadow:
+    0 1px 2px rgba(37, 33, 29, 0.04),
+    0 6px 16px rgba(37, 33, 29, 0.045);
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms ease,
+    background-color 180ms ease;
+}
+
+.page-card:hover {
+  transform: translateY(-3px);
+  border-color: #C7B9A5;
+  box-shadow:
+    0 4px 10px rgba(37, 33, 29, 0.06),
+    0 14px 28px rgba(37, 33, 29, 0.09);
+}
+
+.page-card.is-selected {
+  border-color: var(--color-forest);
+  background-color: var(--color-sage-wash);
+  box-shadow:
+    0 0 0 2px var(--color-forest),
+    0 12px 26px rgba(53, 94, 82, 0.14);
+}
+
+.page-card.is-selected:hover {
+  transform: translateY(-3px);
+}
+
+.page-card.card-enter {
+  animation: card-enter 400ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes card-enter {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.rot-stage {
+  transition: transform 320ms cubic-bezier(0.34, 1.38, 0.64, 1);
+}
+
+.rot-pop {
+  animation: rot-pop 320ms cubic-bezier(0.34, 1.38, 0.64, 1);
+}
+
+@keyframes rot-pop {
+  0% {
+    scale: 1;
+  }
+  45% {
+    scale: 1.05;
+  }
+  100% {
+    scale: 1;
+  }
+}
+
+.page-checkbox {
+  appearance: none;
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 0.375rem;
+  border: 1.6px solid #BFB2A0;
+  background-color: #FFFFFF;
+  cursor: pointer;
+  display: inline-grid;
+  place-content: center;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    transform 170ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.page-checkbox::before {
+  content: "";
+  width: 0.65rem;
+  height: 0.65rem;
+  transform: scale(0) rotate(-14deg);
+  transition: transform 170ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  background-color: #FFFFFF;
+  clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+}
+
+.page-checkbox:checked {
+  background-color: var(--color-forest);
+  border-color: var(--color-forest);
+}
+
+.page-checkbox:checked::before {
+  transform: scale(1) rotate(0deg);
+}
+
+.page-checkbox:focus-visible {
+  outline: 2px solid var(--color-forest);
+  outline-offset: 2px;
+}
+
+/* Tactile keycap hints */
+.kbd-hint {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 0.375rem;
+  border: 1px solid #D1C6B6;
+  border-bottom-width: 2px;
+  background-color: var(--color-surface);
+  padding: 0.08rem 0.4rem;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+/* SortableJS drag feedback */
+.card-ghost {
+  opacity: 0.38;
+  transform: scale(0.96);
+  border: 1.5px dashed var(--color-forest) !important;
+  background-color: var(--color-sage-wash) !important;
+  box-shadow: none !important;
+}
+
+.card-chosen {
+  box-shadow:
+    0 18px 36px rgba(37, 33, 29, 0.16),
+    0 0 0 2px var(--color-forest) !important;
+}
+
+.card-drag {
+  opacity: 0.96;
+  transform: rotate(1.5deg) scale(1.02);
+  cursor: grabbing !important;
+}
+
+/* Calm editorial studio preview cards on the landing page */
+.hero-sheet {
+  transition:
+    transform 460ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hero-stage:hover .hero-sheet-left,
+.is-landing-drag .hero-sheet-left {
+  transform: translate(-10px, -6px) rotate(-7deg);
+}
+
+.hero-stage:hover .hero-sheet-right,
+.is-landing-drag .hero-sheet-right {
+  transform: translate(10px, -4px) rotate(6deg);
+}
+
+.hero-stage:hover .hero-sheet-main,
+.is-landing-drag .hero-sheet-main {
+  transform: translateY(-10px) scale(1.02);
+  box-shadow: 0 26px 56px rgba(37, 33, 29, 0.14);
+}
+
+/* Popover & Modal spring animations */
+.popover-spring-down {
+  animation: popover-spring-down 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: top right;
+}
+
+@keyframes popover-spring-down {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.modal-spring {
+  animation: modal-spring 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes modal-spring {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Calm espresso toast notifications with live progress bar */
+.toast-enter {
+  animation: toast-enter 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes toast-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.toast-exit {
+  opacity: 0 !important;
+  transform: translateY(8px) scale(0.97) !important;
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+
+.toast-progress {
+  animation: toast-countdown linear forwards;
+}
+
+@keyframes toast-countdown {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+/* Gentle breathing pulse on calm status dot */
+.pulse-live {
+  animation: pulse-live 2.8s ease-in-out infinite;
+}
+
+@keyframes pulse-live {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(53, 94, 82, 0.36);
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgba(53, 94, 82, 0);
+  }
+}
+
+/* Split-mode gutter scissor cut button */
+.split-cut-btn {
+  position: absolute;
+  right: -28px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 20;
+  width: 28px;
+  height: 28px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  border: 1.5px solid #CBBDA9;
+  background-color: var(--color-surface);
+  color: var(--color-ink-soft);
+  box-shadow: 0 2px 8px rgba(37, 33, 29, 0.1);
+  cursor: pointer;
+  transition:
+    transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+
+.split-cut-btn::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border-radius: 9999px;
+}
+
+.split-cut-btn:hover {
+  transform: translateY(-50%) scale(1.14);
+  border-color: var(--color-copper);
+  background-color: var(--color-terracotta-wash);
+  color: var(--color-copper);
+}
+
+.split-cut-btn:focus-visible {
+  outline: 2px solid var(--color-copper);
+  outline-offset: 2px;
+}
+
+.split-cut-btn:disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.split-cut-btn.is-active {
+  border-color: var(--color-copper);
+  background-color: var(--color-copper);
+  color: #FFFFFF;
+  box-shadow: 0 5px 14px rgba(184, 107, 75, 0.36);
+}
+
+/* Single-column mode horizontal scissor button centered between stacked pages */
+.split-cut-btn.is-horizontal {
+  right: auto;
+  top: auto;
+  left: 50%;
+  bottom: -38px;
+  transform: translateX(-50%);
+}
+
+.split-cut-btn.is-horizontal:hover {
+  transform: translateX(-50%) scale(1.14);
+}
+
+/* Respect reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

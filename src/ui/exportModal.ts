@@ -1,0 +1,351 @@
+import { store } from '../state/store';
+import type { ExportSplitInput } from '../pdf/exportPdf';
+import { escapeHtml } from '../utils/format';
+
+export type ExportChoice = 'all' | 'selected' | 'png';
+
+export interface ExportModalCallbacks {
+  onExportAll: () => void;
+  onExportSelected: () => void;
+  onExportSplit: (parts: ExportSplitInput[]) => void;
+  onExportPng: () => void;
+}
+
+export class ExportModal {
+  private backdrop: HTMLDivElement;
+  private choiceGrid: HTMLDivElement;
+  private scrubInput: HTMLInputElement;
+  private flattenInput: HTMLInputElement;
+  private primaryBtn: HTMLButtonElement;
+  private subtitleEl: HTMLParagraphElement;
+
+  private openState = false;
+  private choice: ExportChoice = 'all';
+  private lastFocused: HTMLElement | null = null;
+  private panel: HTMLDivElement;
+
+  constructor(callbacks: ExportModalCallbacks) {
+    this.backdrop = document.createElement('div');
+    this.backdrop.id = 'export-modal';
+    this.backdrop.role = 'dialog';
+    this.backdrop.ariaModal = 'true';
+    this.backdrop.setAttribute('aria-labelledby', 'export-modal-title');
+    this.backdrop.className =
+      'hidden fixed inset-0 z-50 flex-col items-center justify-center bg-[#25211D]/55 backdrop-blur-md p-3 sm:p-6';
+
+    this.panel = document.createElement('div');
+    this.panel.className =
+      'modal-spring relative flex w-full max-w-2xl max-h-[90dvh] flex-col overflow-hidden rounded-3xl border border-rule bg-surface text-ink shadow-[0_28px_72px_rgba(37,33,29,0.24)]';
+
+    const header = document.createElement('div');
+    header.className =
+      'shrink-0 flex items-start justify-between gap-4 border-b border-rule bg-[#F7F3EC] px-4 sm:px-6 py-4 sm:py-5 text-ink';
+
+    const titleWrap = document.createElement('div');
+    titleWrap.className = 'min-w-0';
+    titleWrap.innerHTML = `
+      <h2 id="export-modal-title" class="font-display text-2xl font-medium leading-tight tracking-tight text-ink">Export Workspace</h2>
+    `;
+    this.subtitleEl = document.createElement('p');
+    this.subtitleEl.className = 'mt-1 text-xs font-mono text-ink-soft';
+    titleWrap.append(this.subtitleEl);
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.ariaLabel = 'Close export modal';
+    closeBtn.className =
+      'btn-press shrink-0 rounded-xl p-1.5 text-ink-soft hover:text-ink hover:bg-ink/8 cursor-pointer';
+    closeBtn.innerHTML =
+      '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+    closeBtn.addEventListener('click', () => this.close());
+    header.append(titleWrap, closeBtn);
+
+    const body = document.createElement('div');
+    body.className = 'flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 py-4 sm:py-5 space-y-5';
+
+    this.choiceGrid = document.createElement('div');
+    this.choiceGrid.setAttribute('role', 'radiogroup');
+    this.choiceGrid.setAttribute('aria-label', 'Export format');
+    this.choiceGrid.className = 'grid grid-cols-1 sm:grid-cols-3 gap-3';
+
+    // Synced privacy/form options.
+    const optsRow = document.createElement('div');
+    optsRow.className =
+      'flex flex-wrap items-center gap-x-6 gap-y-2.5 rounded-2xl border border-rule/80 bg-[#FAF6EE] px-4 py-3';
+
+    const scrub = this.makeCheckboxOption(
+      'modal-scrub-metadata',
+      'Scrub Metadata',
+      'Clear Title, Author, Subject, Keywords, Producer, Creator & reset dates to epoch 0.',
+    );
+    this.scrubInput = scrub.input;
+    this.scrubInput.addEventListener('change', () => {
+      store.setOptions({ scrubMetadata: this.scrubInput.checked });
+    });
+
+    const flatten = this.makeCheckboxOption(
+      'modal-flatten-forms',
+      'Flatten Forms',
+      'Flatten fillable AcroForm fields before copying pages.',
+    );
+    this.flattenInput = flatten.input;
+    this.flattenInput.addEventListener('change', () => {
+      store.setOptions({ flattenForms: this.flattenInput.checked });
+    });
+
+    optsRow.append(scrub.label, flatten.label);
+    body.append(this.choiceGrid, optsRow);
+
+    const footer = document.createElement('div');
+    footer.className =
+      'shrink-0 flex flex-wrap items-center justify-between gap-3 border-t border-rule/80 bg-[#F6F0E6] px-4 sm:px-6 py-3.5 sm:py-4';
+
+    const cancelBtn = document.createElement('button');
+    cancelBtn.type = 'button';
+    cancelBtn.textContent = 'Cancel';
+    cancelBtn.className =
+      'btn-press rounded-xl border border-rule bg-surface px-4 py-2.5 text-sm font-semibold text-ink hover:bg-desk/60 cursor-pointer';
+    cancelBtn.addEventListener('click', () => this.close());
+
+    this.primaryBtn = document.createElement('button');
+    this.primaryBtn.type = 'button';
+    this.primaryBtn.className =
+      'btn-press inline-flex items-center justify-center gap-2 rounded-xl bg-forest px-5 py-2.5 text-sm font-semibold text-[#FCFBF7] shadow-[0_6px_18px_rgba(53,94,82,0.24)] hover:bg-forest-hover disabled:opacity-45 disabled:pointer-events-none cursor-pointer w-full sm:w-auto';
+    this.primaryBtn.addEventListener('click', () => {
+      if (store.exportBusy) return;
+      if (this.choice === 'all') {
+        const useCuts = store.mode === 'split' && store.getSplitGroups().length >= 2;
+        this.close();
+        if (useCuts) {
+          const groups = store.getSplitGroups();
+          callbacks.onExportSplit(groups.map((g) => ({ label: g.label, items: g.items })));
+        } else {
+          callbacks.onExportAll();
+        }
+      } else if (this.choice === 'selected') {
+        if (store.selectedCount === 0) return;
+        this.close();
+        callbacks.onExportSelected();
+      } else {
+        this.close();
+        callbacks.onExportPng();
+      }
+    });
+
+    footer.append(cancelBtn, this.primaryBtn);
+    this.panel.append(header, body, footer);
+    this.backdrop.append(this.panel);
+
+    this.backdrop.addEventListener('click', (e) => {
+      if (e.target === this.backdrop) this.close();
+    });
+    this.backdrop.addEventListener('keydown', (e) => this.trapFocus(e));
+
+    document.body.append(this.backdrop);
+  }
+
+  private trapFocus(e: KeyboardEvent): void {
+    if (e.key !== 'Tab' || !this.openState) return;
+    const focusables = Array.from(
+      this.panel.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      ),
+    ).filter((el) => el.offsetParent !== null);
+    if (focusables.length === 0) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  }
+
+  private makeCheckboxOption(
+    id: string,
+    labelText: string,
+    title: string,
+  ): { label: HTMLLabelElement; input: HTMLInputElement } {
+    const label = document.createElement('label');
+    label.htmlFor = id;
+    label.title = title;
+    label.className = 'inline-flex items-center gap-2 cursor-pointer select-none';
+
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.id = id;
+    input.className = 'page-checkbox';
+
+    const text = document.createElement('span');
+    text.className = 'text-xs font-semibold text-ink';
+    text.textContent = labelText;
+
+    label.append(input, text);
+    return { label, input };
+  }
+
+  get isOpen(): boolean {
+    return this.openState;
+  }
+
+  open(initialChoice?: ExportChoice): void {
+    if (store.items.length === 0 || store.exportBusy) return;
+
+    this.lastFocused =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
+    if (initialChoice) {
+      this.choice = initialChoice;
+    } else if (store.selectedCount > 0) {
+      this.choice = 'selected';
+    } else {
+      this.choice = 'all';
+    }
+
+    this.openState = true;
+    this.backdrop.classList.remove('hidden');
+    this.backdrop.classList.add('flex');
+    document.body.classList.add('overflow-hidden');
+    this.render();
+    const activeCard = this.choiceGrid.querySelector<HTMLButtonElement>(
+      'button[aria-checked="true"]:not([disabled])',
+    );
+    (activeCard ?? this.primaryBtn).focus();
+  }
+
+  close(): void {
+    if (!this.openState) return;
+    this.openState = false;
+    this.backdrop.classList.add('hidden');
+    this.backdrop.classList.remove('flex');
+    document.body.classList.remove('overflow-hidden');
+    const prev = this.lastFocused;
+    this.lastFocused = null;
+    if (prev && prev.isConnected) {
+      prev.focus();
+    }
+  }
+
+  syncIfOpen(): void {
+    if (!this.openState) return;
+    if (store.items.length === 0) {
+      this.close();
+      return;
+    }
+    this.render();
+  }
+
+  private render(): void {
+    const total = store.items.length;
+    const files = store.activeSourceCount;
+    const selected = store.selectedCount;
+    const useCuts = store.mode === 'split' && store.getSplitGroups().length >= 2;
+    const splitGroupCount = useCuts ? store.getSplitGroups().length : 1;
+
+    this.subtitleEl.textContent = `${total} ${total === 1 ? 'page' : 'pages'} · ${files} ${files === 1 ? 'file' : 'files'}${selected > 0 ? ` · ${selected} selected` : ''}`;
+    this.scrubInput.checked = store.options.scrubMetadata;
+    this.flattenInput.checked = store.options.flattenForms;
+
+    if (this.choice === 'selected' && selected === 0) {
+      this.choice = 'all';
+    }
+
+    const pngCount = selected > 0 ? selected : total;
+    const cards: Array<{
+      id: ExportChoice;
+      title: string;
+      desc: string;
+      badge: string;
+      disabled?: boolean;
+      icon: string;
+    }> = [
+      {
+        id: 'all',
+        title: useCuts ? 'Current Output (ZIP)' : 'All Pages (PDF)',
+        desc: useCuts
+          ? `Save your ${splitGroupCount} split parts as a ZIP archive.`
+          : `Save all ${total} ${total === 1 ? 'page' : 'pages'} in current order as one PDF.`,
+        badge: useCuts ? `${splitGroupCount} PDFs` : '1 PDF',
+        icon: '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h4"/></svg>',
+      },
+      {
+        id: 'selected',
+        title: 'Selected Pages (PDF)',
+        desc:
+          selected > 0
+            ? `Save only the ${selected} selected ${selected === 1 ? 'page' : 'pages'}.`
+            : 'Select pages in the grid first.',
+        badge: selected > 0 ? `${selected} pgs` : 'None',
+        disabled: selected === 0,
+        icon: '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="3"/><path d="m9 12 2 2 4-4"/></svg>',
+      },
+      {
+        id: 'png',
+        title: 'Images (2× PNG)',
+        desc:
+          selected > 0
+            ? `Save ${selected} selected ${selected === 1 ? 'page' : 'pages'} as PNG.`
+            : `Save all ${total} ${total === 1 ? 'page' : 'pages'} as PNG.`,
+        badge: pngCount === 1 ? '.PNG' : '.ZIP',
+        icon: '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.5-3.5a2 2 0 0 0-2.8 0L6 21"/></svg>',
+      },
+    ];
+
+    this.choiceGrid.replaceChildren();
+    for (const card of cards) {
+      const active = this.choice === card.id;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.role = 'radio';
+      btn.setAttribute('aria-checked', String(active));
+      btn.disabled = Boolean(card.disabled);
+      btn.className = [
+        'btn-press flex flex-col gap-2.5 rounded-2xl border p-4 text-left transition-all',
+        card.disabled
+          ? 'border-rule/60 bg-desk/35 opacity-55 cursor-not-allowed'
+          : active
+            ? 'border-forest bg-sage-wash ring-2 ring-forest shadow-[0_8px_22px_rgba(53,94,82,0.12)] cursor-pointer'
+            : 'border-rule bg-surface hover:border-forest/55 hover:bg-[#FAF6EE] cursor-pointer',
+      ].join(' ');
+      btn.innerHTML = `
+        <div class="flex items-center justify-between gap-2 w-full">
+          <span class="flex h-9 w-9 items-center justify-center rounded-xl ${active ? 'bg-forest text-[#D5EAE1]' : 'bg-desk/75 text-ink'}">
+            ${card.icon}
+          </span>
+          <span class="rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ${active ? 'bg-forest text-[#FCFBF7]' : 'bg-desk text-ink-soft'}">
+            ${escapeHtml(card.badge)}
+          </span>
+        </div>
+        <div>
+          <div class="text-sm font-bold text-ink">${escapeHtml(card.title)}</div>
+          <p class="mt-0.5 text-xs text-ink-soft leading-snug">${escapeHtml(card.desc)}</p>
+        </div>
+      `;
+      btn.addEventListener('click', () => {
+        if (card.disabled) return;
+        this.choice = card.id;
+        this.render();
+        this.choiceGrid
+          .querySelector<HTMLButtonElement>('button[aria-checked="true"]')
+          ?.focus();
+      });
+      this.choiceGrid.append(btn);
+    }
+
+    if (this.choice === 'all') {
+      this.primaryBtn.disabled = store.exportBusy || total === 0;
+      this.primaryBtn.textContent = useCuts
+        ? `Download Split ZIP (${splitGroupCount} PDFs)`
+        : `Download PDF (${total} ${total === 1 ? 'page' : 'pages'})`;
+    } else if (this.choice === 'selected') {
+      this.primaryBtn.disabled = store.exportBusy || selected === 0;
+      this.primaryBtn.textContent = `Download Selected (${selected} ${selected === 1 ? 'page' : 'pages'})`;
+    } else {
+      this.primaryBtn.disabled = store.exportBusy || pngCount === 0;
+      this.primaryBtn.textContent =
+        pngCount === 1 ? 'Download PNG (1 page)' : `Download PNG ZIP (${pngCount} pages)`;
+    }
+  }
+}
