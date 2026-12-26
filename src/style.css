@@ -203,6 +203,7 @@
 
 /* Page card physics */
 .page-card {
+  touch-action: pan-y;
   box-shadow:
     0 1px 2px rgba(37, 33, 29, 0.04),
     0 6px 16px rgba(37, 33, 29, 0.045);
@@ -213,12 +214,23 @@
     background-color 180ms ease;
 }
 
-.page-card:hover {
-  transform: translateY(-3px);
-  border-color: #C7B9A5;
-  box-shadow:
-    0 4px 10px rgba(37, 33, 29, 0.06),
-    0 14px 28px rgba(37, 33, 29, 0.09);
+#page-grid,
+.page-card [data-role="viewport"] {
+  touch-action: pan-y;
+}
+
+@media (hover: hover) {
+  .page-card:hover {
+    transform: translateY(-3px);
+    border-color: #C7B9A5;
+    box-shadow:
+      0 4px 10px rgba(37, 33, 29, 0.06),
+      0 14px 28px rgba(37, 33, 29, 0.09);
+  }
+
+  .page-card.is-selected:hover {
+    transform: translateY(-3px);
+  }
 }
 
 .page-card.is-selected {
@@ -229,8 +241,86 @@
     0 12px 26px rgba(53, 94, 82, 0.14);
 }
 
-.page-card.is-selected:hover {
-  transform: translateY(-3px);
+/* Dedicated drag handle for smooth touch reordering without hijacking vertical scroll */
+.drag-handle {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: grab;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.drag-handle:active {
+  cursor: grabbing;
+}
+
+/* Mobile vs desktop card actions */
+.card-mobile-actions {
+  display: grid;
+}
+
+.card-desktop-actions {
+  display: none;
+}
+
+@media (min-width: 640px) {
+  .card-mobile-actions {
+    display: none;
+  }
+
+  .card-desktop-actions {
+    display: flex;
+  }
+
+  .drag-handle {
+    width: 1rem;
+    height: 1.5rem;
+    border-color: transparent;
+    background-color: transparent;
+    opacity: 0.45;
+  }
+
+  .page-card:hover .drag-handle,
+  .drag-handle:hover,
+  .drag-handle:focus-visible {
+    opacity: 1;
+    background-color: rgba(241, 236, 227, 0.75);
+  }
+}
+
+@media (min-width: 1280px) {
+  .drag-handle {
+    width: 1.25rem;
+    height: 1.75rem;
+  }
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .keyboard-hints-row,
+  .kbd-hint {
+    display: none !important;
+  }
+
+  .card-mobile-actions {
+    display: grid;
+  }
+
+  .card-desktop-actions {
+    display: none;
+  }
+
+  .drag-handle {
+    width: 2.25rem;
+    height: 2.25rem;
+    border-color: color-mix(in srgb, var(--color-rule) 85%, transparent);
+    background-color: rgba(241, 236, 227, 0.75);
+    opacity: 1;
+  }
+}
+
+.mobile-selection-bar {
+  bottom: max(0.75rem, env(safe-area-inset-bottom));
 }
 
 .page-card.card-enter {
@@ -515,6 +605,75 @@
 
 .split-cut-btn.is-horizontal:hover {
   transform: translateX(-50%) scale(1.14);
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .split-cut-btn:hover {
+    transform: translateY(-50%);
+    background-color: var(--color-surface);
+    color: var(--color-ink-soft);
+    border-color: #CBBDA9;
+  }
+
+  .split-cut-btn.is-active:hover {
+    border-color: var(--color-copper);
+    background-color: var(--color-copper);
+    color: #FFFFFF;
+  }
+
+  .split-cut-btn.is-horizontal:hover {
+    transform: translateX(-50%);
+  }
+
+  .split-cut-btn:active {
+    transform: translateY(-50%) scale(0.94);
+  }
+
+  .split-cut-btn.is-horizontal:active {
+    transform: translateX(-50%) scale(0.94);
+  }
+}
+
+/* Mobile (< 640px) Split mode stacks vertically with centered horizontal cuts and zero overflow */
+@media (max-width: 639px) {
+  .split-cut-btn {
+    right: auto;
+    top: auto;
+    left: 50%;
+    bottom: -42px;
+    width: 36px;
+    height: 36px;
+    transform: translateX(-50%);
+  }
+
+  .split-cut-btn::after {
+    inset: -4px;
+  }
+
+  .split-cut-btn:hover {
+    transform: translateX(-50%);
+  }
+
+  .split-cut-btn:active {
+    transform: translateX(-50%) scale(0.94);
+  }
+
+  .split-cut-line {
+    right: 0.75rem !important;
+    left: 0.75rem !important;
+    top: auto !important;
+    bottom: -24px !important;
+    width: auto !important;
+    height: 2px !important;
+    border-right: none !important;
+    border-bottom: 2px dashed var(--color-copper) !important;
+  }
+}
+
+@media (max-width: 639px) and (hover: hover) {
+  .split-cut-btn:hover {
+    transform: translateX(-50%) scale(1.08);
+  }
 }
 
 /* Respect reduced motion preferences */

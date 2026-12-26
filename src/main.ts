@@ -18,6 +18,17 @@ if (defaultMode === 'merge' || defaultMode === 'split') {
   store.setMode(defaultMode);
 }
 
+function isTouchOrCompact(): boolean {
+  return (
+    window.matchMedia('(pointer: coarse)').matches ||
+    window.matchMedia('(max-width: 767px)').matches
+  );
+}
+
+function getUndoToastHint(): string {
+  return isTouchOrCompact() ? 'Tap Undo to restore.' : 'Press Ctrl/Cmd+Z to undo.';
+}
+
 // Register the service worker relative to the app root so nested tool pages share one SW scope.
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
@@ -288,14 +299,16 @@ const existingHeader = app.querySelector('header');
 const header = existingHeader ?? document.createElement('header');
 if (!existingHeader) {
   header.className =
-    'sticky top-0 z-40 border-b border-forest/12 bg-[#FBF8F3]/86 backdrop-blur-md text-ink';
+    'sticky top-0 z-40 border-b border-forest/12 bg-[#FBF8F3]/86 backdrop-blur-md text-ink pt-[env(safe-area-inset-top)]';
+} else {
+  header.classList.add('pt-[env(safe-area-inset-top)]');
 }
 
 const headerExportBtn = document.createElement('button');
 headerExportBtn.type = 'button';
 headerExportBtn.id = 'header-export-btn';
 headerExportBtn.className = [
-  'hidden btn-press h-9 max-w-[10.5rem] sm:max-w-none items-center gap-1.5 sm:gap-2 rounded-xl bg-forest px-3 sm:px-5',
+  'hidden btn-press h-9 max-w-[6.25rem] min-[400px]:max-w-[9.5rem] sm:max-w-none items-center gap-1 sm:gap-2 rounded-xl bg-forest px-2.5 sm:px-5',
   'text-xs sm:text-[13px] font-semibold text-[#FFFEFB] shadow-[0_4px_14px_rgba(31,86,74,0.24)] cursor-pointer shrink-0',
   'hover:bg-forest-hover disabled:opacity-55 disabled:cursor-wait',
 ].join(' ');
@@ -316,21 +329,37 @@ headerExportBtn.addEventListener('click', () => {
 
 const existingHeaderActions = header.querySelector<HTMLElement>('[data-role="header-actions"]');
 if (existingHeaderActions) {
+  existingHeaderActions.className = 'flex items-center gap-1.5 sm:gap-2.5 shrink-0';
+  const headerInner = existingHeaderActions.parentElement;
+  if (headerInner) {
+    headerInner.className =
+      'mx-auto flex w-full max-w-[1440px] items-center justify-between gap-2 sm:gap-3 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] sm:px-10 h-16';
+    const brandLink = headerInner.querySelector('a');
+    if (brandLink) {
+      brandLink.className =
+        'flex items-center gap-1.5 sm:gap-2.5 min-w-0 rounded-lg focus-visible:outline-2 focus-visible:outline-forest';
+      const brandLabel = brandLink.querySelector('span');
+      if (brandLabel) {
+        brandLabel.className =
+          'font-display text-[17px] sm:text-[25px] font-medium tracking-[-0.028em] text-ink leading-none truncate';
+      }
+    }
+  }
   existingHeaderActions.append(metadataPopover.element, headerExportBtn);
 } else {
   const headerInner = document.createElement('div');
   headerInner.className =
-    'mx-auto flex w-full max-w-[1440px] items-center justify-between gap-2 sm:gap-3 px-3.5 sm:px-10 h-16';
+    'mx-auto flex w-full max-w-[1440px] items-center justify-between gap-2 sm:gap-3 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] sm:px-10 h-16';
 
   const leftGroup = document.createElement('div');
   leftGroup.className = 'flex items-center gap-2 sm:gap-3 min-w-0';
 
   const brand = document.createElement('a');
   brand.href = assetBase;
-  brand.className = 'flex items-center gap-2 sm:gap-2.5 min-w-0 rounded-lg focus-visible:outline-2 focus-visible:outline-forest';
+  brand.className = 'flex items-center gap-1.5 sm:gap-2.5 min-w-0 rounded-lg focus-visible:outline-2 focus-visible:outline-forest';
   brand.innerHTML = `
     <img src="${assetBase}icon.svg" alt="" class="h-7 w-7 sm:h-8 sm:w-8 rounded-lg shadow-[0_3px_10px_rgba(31,86,74,0.22)] shrink-0" width="32" height="32" />
-    <span class="font-display text-[19px] sm:text-[25px] font-medium tracking-[-0.028em] text-ink leading-none truncate">
+    <span class="font-display text-[17px] sm:text-[25px] font-medium tracking-[-0.028em] text-ink leading-none truncate">
       MellowBind
     </span>
   `;
@@ -381,7 +410,7 @@ const grid = new PageGrid({
     const deleted = store.deleteSelected();
     if (deleted > 0) {
       showToast(
-        `Removed ${deleted} ${deleted === 1 ? 'page' : 'pages'}. Press Ctrl/Cmd+Z to undo.`,
+        `Removed ${deleted} ${deleted === 1 ? 'page' : 'pages'}. ${getUndoToastHint()}`,
         'info',
         2800,
       );
@@ -554,7 +583,7 @@ window.addEventListener('keydown', (e) => {
     if (deleted > 0) {
       e.preventDefault();
       showToast(
-        `Removed ${deleted} ${deleted === 1 ? 'page' : 'pages'}. Press Ctrl/Cmd+Z to undo.`,
+        `Removed ${deleted} ${deleted === 1 ? 'page' : 'pages'}. ${getUndoToastHint()}`,
         'info',
         2800,
       );

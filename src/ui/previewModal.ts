@@ -16,6 +16,13 @@ const BASE_PDF_SCALE = 1.5;
 const MAX_CANVAS_DIM = 4096;
 const MAX_CANVAS_AREA = 12_000_000;
 
+function isTouchOrCompact(): boolean {
+  return (
+    window.matchMedia('(pointer: coarse)').matches ||
+    window.matchMedia('(max-width: 767px)').matches
+  );
+}
+
 export class PreviewModal {
   private backdrop: HTMLDivElement;
   private panel: HTMLDivElement;
@@ -45,16 +52,18 @@ export class PreviewModal {
     this.backdrop.role = 'dialog';
     this.backdrop.ariaModal = 'true';
     this.backdrop.setAttribute('aria-labelledby', 'preview-modal-title');
-    this.backdrop.className =
-      'hidden fixed inset-0 z-50 flex-col items-center justify-center bg-[#25211D]/60 backdrop-blur-md p-2.5 sm:p-6';
+    this.backdrop.className = [
+      'hidden fixed inset-0 z-50 flex-col items-center justify-center bg-[#25211D]/60 backdrop-blur-md',
+      'p-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] sm:p-6',
+    ].join(' ');
 
     this.panel = document.createElement('div');
     this.panel.className =
-      'modal-spring relative flex w-full max-w-5xl h-[92dvh] sm:h-[90vh] flex-col overflow-hidden rounded-2xl border border-rule bg-surface shadow-[0_28px_80px_rgba(18,29,25,0.48)]';
+      'modal-spring relative flex w-full max-w-5xl h-full max-h-[94dvh] sm:h-[90vh] sm:max-h-none flex-col overflow-hidden rounded-2xl border border-rule bg-surface shadow-[0_28px_80px_rgba(18,29,25,0.48)]';
 
     const header = document.createElement('div');
     header.className =
-      'shrink-0 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 lg:gap-3 border-b border-rule/80 bg-[#F7F2E8] px-3.5 sm:px-5 py-3';
+      'shrink-0 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 lg:gap-3 border-b border-rule/80 bg-[#F7F2E8] px-3 sm:px-5 py-2.5 sm:py-3';
 
     const titleRow = document.createElement('div');
     titleRow.className = 'flex items-start justify-between gap-2 min-w-0 lg:flex-1';
@@ -75,44 +84,41 @@ export class PreviewModal {
     this.closeBtn.type = 'button';
     this.closeBtn.ariaLabel = 'Close preview';
     this.closeBtn.className =
-      'btn-press shrink-0 flex h-8 w-8 items-center justify-center rounded-lg text-ink-soft hover:bg-ink/10 hover:text-ink transition-colors cursor-pointer';
+      'btn-press shrink-0 flex h-9 w-9 sm:h-8 sm:w-8 items-center justify-center rounded-lg text-ink-soft hover:bg-ink/10 hover:text-ink transition-colors cursor-pointer';
     this.closeBtn.innerHTML =
       '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
     this.closeBtn.addEventListener('click', () => this.close());
 
     const controls = document.createElement('div');
-    controls.className = 'flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0';
+    controls.className = 'flex flex-wrap items-center justify-between lg:justify-end gap-1.5 sm:gap-2 shrink-0';
 
     // Crisp zoom stepper pill inside the preview modal.
     const zoomGroup = document.createElement('div');
     zoomGroup.setAttribute('role', 'group');
     zoomGroup.setAttribute('aria-label', 'Zoom controls');
     zoomGroup.className =
-      'inline-flex h-8 items-center rounded-lg border border-rule bg-surface overflow-hidden';
+      'inline-flex h-9 sm:h-8 items-center rounded-lg border border-rule bg-surface overflow-hidden';
 
     this.zoomOutBtn = document.createElement('button');
     this.zoomOutBtn.type = 'button';
-    this.zoomOutBtn.title = 'Zoom out (-)';
     this.zoomOutBtn.ariaLabel = 'Zoom out';
     this.zoomOutBtn.className =
-      'btn-press flex h-full w-8 items-center justify-center text-ink hover:bg-sage-wash hover:text-forest disabled:opacity-35 disabled:pointer-events-none cursor-pointer';
+      'btn-press flex h-full w-9 sm:w-8 items-center justify-center text-ink hover:bg-sage-wash hover:text-forest disabled:opacity-35 disabled:pointer-events-none cursor-pointer';
     this.zoomOutBtn.innerHTML =
       '<svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"/></svg>';
     this.zoomOutBtn.addEventListener('click', () => this.zoomOut());
 
     this.zoomResetBtn = document.createElement('button');
     this.zoomResetBtn.type = 'button';
-    this.zoomResetBtn.title = 'Reset zoom to 100% (0)';
     this.zoomResetBtn.className =
-      'btn-press flex h-full min-w-[3.2rem] sm:min-w-[3.4rem] items-center justify-center border-x border-rule/80 px-1.5 sm:px-2 font-mono text-[11px] font-bold tabular-nums text-ink hover:bg-sage-wash hover:text-forest cursor-pointer';
+      'btn-press flex h-full min-w-[3rem] sm:min-w-[3.4rem] items-center justify-center border-x border-rule/80 px-1.5 sm:px-2 font-mono text-[11px] font-bold tabular-nums text-ink hover:bg-sage-wash hover:text-forest cursor-pointer';
     this.zoomResetBtn.addEventListener('click', () => this.resetZoom());
 
     this.zoomInBtn = document.createElement('button');
     this.zoomInBtn.type = 'button';
-    this.zoomInBtn.title = 'Zoom in (+)';
     this.zoomInBtn.ariaLabel = 'Zoom in';
     this.zoomInBtn.className =
-      'btn-press flex h-full w-8 items-center justify-center text-ink hover:bg-sage-wash hover:text-forest disabled:opacity-35 disabled:pointer-events-none cursor-pointer';
+      'btn-press flex h-full w-9 sm:w-8 items-center justify-center text-ink hover:bg-sage-wash hover:text-forest disabled:opacity-35 disabled:pointer-events-none cursor-pointer';
     this.zoomInBtn.innerHTML =
       '<svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
     this.zoomInBtn.addEventListener('click', () => this.zoomIn());
@@ -129,23 +135,23 @@ export class PreviewModal {
 
     this.rotateBtn = document.createElement('button');
     this.rotateBtn.type = 'button';
-    this.rotateBtn.title = 'Rotate 90° clockwise (R)';
     this.rotateBtn.ariaLabel = 'Rotate page 90 degrees clockwise';
     this.rotateBtn.className =
-      'btn-press inline-flex h-8 items-center gap-1.5 rounded-lg border border-rule bg-surface px-2.5 sm:px-3 text-xs font-semibold text-ink hover:border-forest hover:bg-sage-wash hover:text-forest disabled:opacity-40 disabled:pointer-events-none cursor-pointer';
+      'btn-press inline-flex h-9 w-9 sm:h-8 sm:w-auto items-center justify-center gap-1.5 rounded-lg border border-rule bg-surface sm:px-3 text-xs font-semibold text-ink hover:border-forest hover:bg-sage-wash hover:text-forest disabled:opacity-40 disabled:pointer-events-none cursor-pointer';
     this.rotateBtn.innerHTML =
-      '<svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg><span class="hidden sm:inline">Rotate</span>';
+      '<svg class="h-4 w-4 sm:h-3.5 sm:w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg><span class="hidden sm:inline">Rotate</span>';
     this.rotateBtn.addEventListener('click', () => this.rotateCurrent());
 
     this.deleteBtn = document.createElement('button');
     this.deleteBtn.type = 'button';
-    this.deleteBtn.title = 'Remove page (Delete)';
     this.deleteBtn.ariaLabel = 'Remove page';
     this.deleteBtn.className =
-      'btn-press inline-flex h-8 items-center gap-1.5 rounded-lg border border-terracotta/30 bg-terracotta-wash px-2.5 sm:px-3 text-xs font-semibold text-terracotta hover:bg-terracotta hover:text-white disabled:opacity-40 disabled:pointer-events-none cursor-pointer';
+      'btn-press inline-flex h-9 w-9 sm:h-8 sm:w-auto items-center justify-center gap-1.5 rounded-lg border border-terracotta/30 bg-terracotta-wash sm:px-3 text-xs font-semibold text-terracotta hover:bg-terracotta hover:text-white disabled:opacity-40 disabled:pointer-events-none cursor-pointer';
     this.deleteBtn.innerHTML =
-      '<svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg><span class="hidden sm:inline">Remove</span>';
+      '<svg class="h-4 w-4 sm:h-3.5 sm:w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg><span class="hidden sm:inline">Remove</span>';
     this.deleteBtn.addEventListener('click', () => this.deleteCurrent());
+
+    this.syncControlTitles();
 
     // Keep close button pinned top-right on mobile while sitting at the far right on desktop.
     const mobileCloseWrap = document.createElement('div');
@@ -173,7 +179,7 @@ export class PreviewModal {
 
     // m-auto child inside flex overflow-auto keeps zoomed pages fully scrollable on all edges.
     this.bodyEl = document.createElement('div');
-    this.bodyEl.className = 'flex h-full w-full overflow-auto p-4 sm:p-10';
+    this.bodyEl.className = 'flex h-full w-full overflow-auto overscroll-contain p-3 sm:p-10';
 
     this.stageEl = document.createElement('div');
     this.stageEl.className = 'm-auto flex items-center justify-center shrink-0';
@@ -196,7 +202,7 @@ export class PreviewModal {
     this.prevBtn.type = 'button';
     this.prevBtn.ariaLabel = 'Previous page';
     this.prevBtn.className =
-      'btn-press absolute left-2 sm:left-3 top-1/2 -translate-y-1/2 z-10 flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full border border-rule bg-surface/92 backdrop-blur-xs text-ink shadow-md hover:bg-forest hover:text-white hover:border-forest disabled:opacity-30 disabled:pointer-events-none cursor-pointer';
+      'btn-press absolute left-2 sm:left-3 top-1/2 -translate-y-1/2 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-rule bg-surface/92 backdrop-blur-xs text-ink shadow-md hover:bg-forest hover:text-white hover:border-forest disabled:opacity-30 disabled:pointer-events-none cursor-pointer';
     this.prevBtn.innerHTML =
       '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>';
     this.prevBtn.addEventListener('click', () => this.step(-1));
@@ -205,7 +211,7 @@ export class PreviewModal {
     this.nextBtn.type = 'button';
     this.nextBtn.ariaLabel = 'Next page';
     this.nextBtn.className =
-      'btn-press absolute right-2 sm:right-3 top-1/2 -translate-y-1/2 z-10 flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full border border-rule bg-surface/92 backdrop-blur-xs text-ink shadow-md hover:bg-forest hover:text-white hover:border-forest disabled:opacity-30 disabled:pointer-events-none cursor-pointer';
+      'btn-press absolute right-2 sm:right-3 top-1/2 -translate-y-1/2 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-rule bg-surface/92 backdrop-blur-xs text-ink shadow-md hover:bg-forest hover:text-white hover:border-forest disabled:opacity-30 disabled:pointer-events-none cursor-pointer';
     this.nextBtn.innerHTML =
       '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>';
     this.nextBtn.addEventListener('click', () => this.step(1));
@@ -220,6 +226,15 @@ export class PreviewModal {
     this.backdrop.addEventListener('keydown', (e) => this.trapFocus(e));
 
     document.body.append(this.backdrop);
+  }
+
+  private syncControlTitles(): void {
+    const touch = isTouchOrCompact();
+    this.zoomOutBtn.title = touch ? 'Zoom out' : 'Zoom out (-)';
+    this.zoomResetBtn.title = touch ? 'Reset zoom to 100%' : 'Reset zoom to 100% (0)';
+    this.zoomInBtn.title = touch ? 'Zoom in' : 'Zoom in (+)';
+    this.rotateBtn.title = touch ? 'Rotate 90° clockwise' : 'Rotate 90° clockwise (R)';
+    this.deleteBtn.title = touch ? 'Remove page' : 'Remove page (Delete)';
   }
 
   private trapFocus(e: KeyboardEvent): void {
@@ -373,6 +388,7 @@ export class PreviewModal {
     if (!source) return;
 
     const accent = SOURCE_ACCENTS[(source.accentIndex ?? 0) % SOURCE_ACCENTS.length];
+    this.syncControlTitles();
     this.titleEl.textContent = source.name;
     const pageLabel =
       source.kind === 'pdf' ? `Page ${item.pageIndex + 1} of ${source.pageCount}` : 'Image';
@@ -389,8 +405,8 @@ export class PreviewModal {
     this.selectBtn.disabled = store.exportBusy;
     this.selectBtn.setAttribute('aria-pressed', String(item.selected));
     this.selectBtn.className = item.selected
-      ? 'btn-press inline-flex h-8 items-center gap-1.5 rounded-lg border border-forest bg-forest px-2.5 sm:px-3 text-xs font-semibold text-white disabled:opacity-45 disabled:pointer-events-none cursor-pointer'
-      : 'btn-press inline-flex h-8 items-center gap-1.5 rounded-lg border border-rule bg-surface px-2.5 sm:px-3 text-xs font-semibold text-ink hover:border-forest disabled:opacity-45 disabled:pointer-events-none cursor-pointer';
+      ? 'btn-press inline-flex h-9 sm:h-8 items-center gap-1.5 rounded-lg border border-forest bg-forest px-2.5 sm:px-3 text-xs font-semibold text-white disabled:opacity-45 disabled:pointer-events-none cursor-pointer'
+      : 'btn-press inline-flex h-9 sm:h-8 items-center gap-1.5 rounded-lg border border-rule bg-surface px-2.5 sm:px-3 text-xs font-semibold text-ink hover:border-forest disabled:opacity-45 disabled:pointer-events-none cursor-pointer';
 
     this.rotateBtn.disabled = store.exportBusy;
     this.deleteBtn.disabled = store.exportBusy;

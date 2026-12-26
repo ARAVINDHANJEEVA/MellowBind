@@ -37,21 +37,23 @@ export class ExportModal {
     this.backdrop.role = 'dialog';
     this.backdrop.ariaModal = 'true';
     this.backdrop.setAttribute('aria-labelledby', 'export-modal-title');
-    this.backdrop.className =
-      'hidden fixed inset-0 z-50 flex-col items-center justify-center bg-[#25211D]/55 backdrop-blur-md p-3 sm:p-6';
+    this.backdrop.className = [
+      'hidden fixed inset-0 z-50 flex-col items-center justify-center bg-[#25211D]/55 backdrop-blur-md',
+      'p-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] pb-[max(0.625rem,env(safe-area-inset-bottom))] pl-[max(0.625rem,env(safe-area-inset-left))] pr-[max(0.625rem,env(safe-area-inset-right))] sm:p-6',
+    ].join(' ');
 
     this.panel = document.createElement('div');
     this.panel.className =
-      'modal-spring relative flex w-full max-w-2xl max-h-[90dvh] flex-col overflow-hidden rounded-3xl border border-rule bg-surface text-ink shadow-[0_28px_72px_rgba(37,33,29,0.24)]';
+      'modal-spring relative flex w-full max-w-2xl max-h-[min(92dvh,100%)] flex-col overflow-hidden rounded-2xl sm:rounded-3xl border border-rule bg-surface text-ink shadow-[0_28px_72px_rgba(37,33,29,0.24)]';
 
     const header = document.createElement('div');
     header.className =
-      'shrink-0 flex items-start justify-between gap-4 border-b border-rule bg-[#F7F3EC] px-4 sm:px-6 py-4 sm:py-5 text-ink';
+      'shrink-0 flex items-start justify-between gap-3 sm:gap-4 border-b border-rule bg-[#F7F3EC] px-4 sm:px-6 py-3.5 sm:py-5 text-ink';
 
     const titleWrap = document.createElement('div');
     titleWrap.className = 'min-w-0';
     titleWrap.innerHTML = `
-      <h2 id="export-modal-title" class="font-display text-2xl font-medium leading-tight tracking-tight text-ink">Export Workspace</h2>
+      <h2 id="export-modal-title" class="font-display text-xl sm:text-2xl font-medium leading-tight tracking-tight text-ink">Export Workspace</h2>
     `;
     this.subtitleEl = document.createElement('p');
     this.subtitleEl.className = 'mt-1 text-xs font-mono text-ink-soft';
@@ -61,19 +63,19 @@ export class ExportModal {
     closeBtn.type = 'button';
     closeBtn.ariaLabel = 'Close export modal';
     closeBtn.className =
-      'btn-press shrink-0 rounded-xl p-1.5 text-ink-soft hover:text-ink hover:bg-ink/8 cursor-pointer';
+      'btn-press shrink-0 flex h-9 w-9 sm:h-8 sm:w-8 items-center justify-center rounded-xl text-ink-soft hover:text-ink hover:bg-ink/8 cursor-pointer';
     closeBtn.innerHTML =
       '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
     closeBtn.addEventListener('click', () => this.close());
     header.append(titleWrap, closeBtn);
 
     const body = document.createElement('div');
-    body.className = 'flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 py-4 sm:py-5 space-y-5';
+    body.className = 'flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 sm:px-6 py-4 sm:py-5 space-y-4 sm:space-y-5';
 
     this.choiceGrid = document.createElement('div');
     this.choiceGrid.setAttribute('role', 'radiogroup');
     this.choiceGrid.setAttribute('aria-label', 'Export format');
-    this.choiceGrid.className = 'grid grid-cols-1 sm:grid-cols-3 gap-3';
+    this.choiceGrid.className = 'grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3';
 
     // Optional custom output filename with live default placeholder and extension suffix.
     const filenameWrap = document.createElement('div');
@@ -104,7 +106,7 @@ export class ExportModal {
     this.filenameInput.spellcheck = false;
     this.filenameInput.maxLength = 120;
     this.filenameInput.className =
-      'min-w-0 flex-1 bg-transparent px-3.5 py-2.5 font-mono text-xs sm:text-[13px] text-ink placeholder:text-ink-soft/70 focus-visible:outline-none disabled:opacity-50';
+      'min-w-0 min-h-[40px] sm:min-h-0 flex-1 bg-transparent px-3.5 py-2.5 font-mono text-base sm:text-[13px] text-ink placeholder:text-ink-soft/70 focus-visible:outline-none disabled:opacity-50';
     this.filenameInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !this.primaryBtn.disabled) {
         e.preventDefault();
@@ -114,7 +116,7 @@ export class ExportModal {
 
     this.filenameExtEl = document.createElement('span');
     this.filenameExtEl.className =
-      'shrink-0 border-l border-rule/80 bg-desk/70 px-3 py-2.5 font-mono text-xs font-bold text-ink-soft select-none';
+      'shrink-0 self-stretch flex items-center border-l border-rule/80 bg-desk/70 px-3 py-2.5 font-mono text-xs font-bold text-ink-soft select-none';
     this.filenameExtEl.textContent = '.pdf';
 
     inputShell.append(this.filenameInput, this.filenameExtEl);
@@ -123,7 +125,7 @@ export class ExportModal {
     // Synced privacy/form options.
     const optsRow = document.createElement('div');
     optsRow.className =
-      'flex flex-wrap items-center gap-x-6 gap-y-2.5 rounded-2xl border border-rule/80 bg-[#FAF6EE] px-4 py-3';
+      'flex flex-wrap items-center gap-x-5 sm:gap-x-6 gap-y-1 sm:gap-y-2.5 rounded-2xl border border-rule/80 bg-[#FAF6EE] px-3.5 sm:px-4 py-2 sm:py-3';
 
     const scrub = this.makeCheckboxOption(
       'modal-scrub-metadata',
@@ -150,19 +152,19 @@ export class ExportModal {
 
     const footer = document.createElement('div');
     footer.className =
-      'shrink-0 flex flex-wrap items-center justify-between gap-3 border-t border-rule/80 bg-[#F6F0E6] px-4 sm:px-6 py-3.5 sm:py-4';
+      'shrink-0 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3 border-t border-rule/80 bg-[#F6F0E6] px-4 sm:px-6 py-3.5 sm:py-4';
 
     const cancelBtn = document.createElement('button');
     cancelBtn.type = 'button';
     cancelBtn.textContent = 'Cancel';
     cancelBtn.className =
-      'btn-press rounded-xl border border-rule bg-surface px-4 py-2.5 text-sm font-semibold text-ink hover:bg-desk/60 cursor-pointer';
+      'btn-press min-h-[40px] sm:min-h-0 w-full sm:w-auto rounded-xl border border-rule bg-surface px-4 py-2.5 text-sm font-semibold text-ink hover:bg-desk/60 cursor-pointer';
     cancelBtn.addEventListener('click', () => this.close());
 
     this.primaryBtn = document.createElement('button');
     this.primaryBtn.type = 'button';
     this.primaryBtn.className =
-      'btn-press inline-flex items-center justify-center gap-2 rounded-xl bg-forest px-5 py-2.5 text-sm font-semibold text-[#FCFBF7] shadow-[0_6px_18px_rgba(53,94,82,0.24)] hover:bg-forest-hover disabled:opacity-45 disabled:pointer-events-none cursor-pointer w-full sm:w-auto';
+      'btn-press min-h-[44px] sm:min-h-0 inline-flex items-center justify-center gap-2 rounded-xl bg-forest px-5 py-2.5 text-sm font-semibold text-[#FCFBF7] shadow-[0_6px_18px_rgba(53,94,82,0.24)] hover:bg-forest-hover disabled:opacity-45 disabled:pointer-events-none cursor-pointer w-full sm:w-auto';
     this.primaryBtn.addEventListener('click', () => {
       if (store.exportBusy) return;
       const customName = this.filenameInput.value.trim() || undefined;
@@ -227,7 +229,7 @@ export class ExportModal {
     const label = document.createElement('label');
     label.htmlFor = id;
     label.title = title;
-    label.className = 'inline-flex items-center gap-2 cursor-pointer select-none';
+    label.className = 'inline-flex min-h-[36px] sm:min-h-0 items-center gap-2 cursor-pointer select-none';
 
     const input = document.createElement('input');
     input.type = 'checkbox';
@@ -360,7 +362,7 @@ export class ExportModal {
       btn.setAttribute('aria-checked', String(active));
       btn.disabled = Boolean(card.disabled);
       btn.className = [
-        'btn-press flex flex-col gap-2.5 rounded-2xl border p-4 text-left transition-all',
+        'btn-press flex flex-col gap-2 sm:gap-2.5 rounded-2xl border p-3.5 sm:p-4 text-left transition-all',
         card.disabled
           ? 'border-rule/60 bg-desk/35 opacity-55 cursor-not-allowed'
           : active
