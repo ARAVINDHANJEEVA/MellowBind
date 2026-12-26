@@ -2,11 +2,19 @@
 
 A calm, local-first PDF workbench that runs entirely in your browser. Organize, merge, split, rotate, inspect, scrub metadata, and export PDFs or 2× PNGs without uploading a single byte.
 
+**Live App:** https://aravindhanjeeva.github.io/MellowBind/
+
+- [Merge PDF Offline](https://aravindhanjeeva.github.io/MellowBind/merge-pdf/)
+- [Split PDF Privately](https://aravindhanjeeva.github.io/MellowBind/split-pdf/)
+- [Remove PDF Metadata](https://aravindhanjeeva.github.io/MellowBind/remove-pdf-metadata/)
+- [Convert PDF to 2× PNG](https://aravindhanjeeva.github.io/MellowBind/pdf-to-png/)
+
 ## Privacy & Offline Architecture
 
 - **100% client-side:** Powered by `pdfjs-dist` (bundled local worker), `pdf-lib`, `sortablejs`, and `fflate`. No backend, no telemetry, and no external API calls.
 - **Strict production CSP:** Built output injects a Content Security Policy meta tag enforcing `connect-src 'none'`, `script-src 'self'`, `object-src 'none'`, and `base-uri 'self'` so the app cannot phone home.
-- **Offline PWA:** Installable progressive web app via `vite-plugin-pwa` with precached app shell, fonts, icons, and the local PDF.js worker.
+- **Offline PWA:** Installable progressive web app via `vite-plugin-pwa` with precached app shell, latin variable fonts, icons, and the local PDF.js worker.
+- **Fast initial load:** `pdf-lib`, `pdfjs-dist`, and `fflate` are lazy-loaded when the user selects or drops files, keeping the landing page lightweight.
 - **Memory-safe & local:** Source bytes are stored once in memory per file, thumbnails render lazily via `IntersectionObserver`, and object URLs are revoked after downloads.
 
 ## Workflows

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://aravindhanjeeva.github.io/MellowBind/sitemap.xml

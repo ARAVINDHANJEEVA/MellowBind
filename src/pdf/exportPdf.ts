@@ -4,22 +4,23 @@ import { store } from '../state/store';
 import { detectImageMime, isPasswordError } from './ingest';
 import type { ExportOptions, PageItem } from '../types';
 import { triggerDownload } from '../utils/download';
+import { getDefaultPdfFilename, type ExportSplitInput } from '../utils/exportNames';
 import {
   formatSplitPdfName,
   normalizeRotation,
   resolveExportFilename,
-  sanitizeBaseName,
   uniqueZipEntryName,
 } from '../utils/format';
+
+export {
+  getDefaultPdfFilename,
+  getDefaultSplitFilename,
+  type ExportSplitInput,
+} from '../utils/exportNames';
 
 export interface ExportPdfResult {
   pageCount: number;
   filename: string;
-}
-
-export interface ExportSplitInput {
-  label: string;
-  items: PageItem[];
 }
 
 export interface ExportSplitResult {
@@ -27,27 +28,6 @@ export interface ExportSplitResult {
   totalPages: number;
   filename: string;
   isZip: boolean;
-}
-
-export function getDefaultPdfFilename(items: PageItem[], mode: 'all' | 'selected'): string {
-  const uniqueSources = new Set(items.map((item) => item.sourceId));
-  if (uniqueSources.size === 1) {
-    const onlySourceId = items[0]?.sourceId;
-    const source = onlySourceId ? store.sources.get(onlySourceId) : undefined;
-    if (source) {
-      const base = sanitizeBaseName(source.name);
-      return mode === 'selected' ? `${base}-selected.pdf` : `${base}-mellowbind.pdf`;
-    }
-  }
-  return mode === 'selected' ? 'mellowbind-selected.pdf' : 'mellowbind-merged.pdf';
-}
-
-export function getDefaultSplitFilename(parts: ExportSplitInput[]): string {
-  const validParts = parts.filter((part) => part.items.length > 0);
-  if (validParts.length === 1) {
-    return formatSplitPdfName(0, 1, validParts[0].label);
-  }
-  return 'mellowbind-split.zip';
 }
 
 interface BuildCache {

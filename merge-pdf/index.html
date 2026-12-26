@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en" data-asset-base="../" data-default-mode="merge">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#FBF8F3" />
+    <meta name="apple-mobile-web-app-title" content="MellowBind" />
+    <meta name="author" content="MellowBind" />
+    <meta name="robots" content="index, follow" />
+    <title>Merge PDF Offline — Free, No Upload PDF Combiner | MellowBind</title>
+    <meta
+      name="description"
+      content="Merge multiple PDFs, JPGs, and PNGs offline in your browser with zero uploads. Reorder files, pick exact page ranges, rotate pages, and download one clean PDF."
+    />
+    <link rel="canonical" href="https://aravindhanjeeva.github.io/MellowBind/merge-pdf/" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="MellowBind" />
+    <meta property="og:url" content="https://aravindhanjeeva.github.io/MellowBind/merge-pdf/" />
+    <meta property="og:title" content="Merge PDF Offline — Free, No Upload PDF Combiner | MellowBind" />
+    <meta
+      property="og:description"
+      content="Combine multiple PDFs, JPGs, and PNGs locally in your browser without uploading files. Trim page ranges, reorder pages, and export offline."
+    />
+    <meta property="og:image" content="https://aravindhanjeeva.github.io/MellowBind/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="MellowBind — Private offline PDF merger" />
+
+    <!-- Twitter / X -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Merge PDF Offline — Free, No Upload PDF Combiner | MellowBind" />
+    <meta
+      name="twitter:description"
+      content="Combine multiple PDFs, JPGs, and PNGs locally in your browser. Zero uploads, zero watermarks, works offline."
+    />
+    <meta name="twitter:image" content="https://aravindhanjeeva.github.io/MellowBind/og-image.png" />
+    <meta name="twitter:image:alt" content="MellowBind — Private offline PDF merger" />
+
+    <link rel="icon" type="image/svg+xml" href="../icon.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebApplication",
+            "name": "MellowBind — Offline PDF Merger",
+            "url": "https://aravindhanjeeva.github.io/MellowBind/merge-pdf/",
+            "description": "Free client-side PDF merger that combines PDF, JPG, and PNG files completely inside your browser with zero uploads.",
+            "applicationCategory": "UtilitiesApplication",
+            "operatingSystem": "Any (Web Browser)",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            }
+          },
+          {
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+              {
+                "@type": "ListItem",
+                "position": 1,
+                "name": "MellowBind",
+                "item": "https://aravindhanjeeva.github.io/MellowBind/"
+              },
+              {
+                "@type": "ListItem",
+                "position": 2,
+                "name": "Merge PDF",
+                "item": "https://aravindhanjeeva.github.io/MellowBind/merge-pdf/"
+              }
+            ]
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "How do I merge PDFs without uploading them?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Drop your PDF, JPG, or PNG files into MellowBind, reorder files or individual pages, trim any source with a Keep page range such as 1-3, 5, and click Export. Everything runs locally in your browser with zero uploads."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can I combine images and PDFs into one PDF?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. You can drop JPG and PNG images alongside PDF files, arrange them in any order, rotate them if needed, and export a single combined PDF."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Are fillable PDF forms preserved safely when merging?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "You can toggle Flatten Forms inside the Export modal to flatten fillable AcroForm fields safely before merging pages so values stay visible across PDF viewers."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body class="desk-surface text-ink font-sans antialiased selection:bg-sage-wash selection:text-forest min-h-screen flex flex-col">
+    <div id="app" class="min-h-screen flex flex-col">
+      <header class="sticky top-0 z-40 border-b border-forest/12 bg-[#FBF8F3]/86 backdrop-blur-md text-ink">
+        <div class="mx-auto flex w-full max-w-[1440px] items-center justify-between gap-2 sm:gap-3 px-3.5 sm:px-10 h-16">
+          <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+            <a href="../" class="flex items-center gap-2 sm:gap-2.5 min-w-0 rounded-lg focus-visible:outline-2 focus-visible:outline-forest">
+              <img src="../icon.svg" alt="" class="h-7 w-7 sm:h-8 sm:w-8 rounded-lg shadow-[0_3px_10px_rgba(31,86,74,0.22)] shrink-0" width="32" height="32" />
+              <span class="font-display text-[19px] sm:text-[25px] font-medium tracking-[-0.028em] text-ink leading-none truncate">
+                MellowBind
+              </span>
+            </a>
+          </div>
+          <div data-role="header-actions" class="flex items-center gap-1.5 sm:gap-2.5 shrink-0"></div>
+        </div>
+      </header>
+
+      <main class="relative z-0 flex-1 flex flex-col overflow-x-clip">
+        <section id="empty-dropzone" class="relative overflow-hidden flex-1 flex flex-col w-full transition-colors duration-200">
+          <div class="landing-backdrop" aria-hidden="true">
+            <div class="ambient-orb ambient-orb-sage"></div>
+            <div class="ambient-orb ambient-orb-clay"></div>
+            <div class="ambient-orb ambient-orb-ochre"></div>
+            <div class="sunbeam-wash"></div>
+            <div class="studio-grid-lines"></div>
+            <div class="paper-grain"></div>
+          </div>
+
+          <div class="relative z-10 flex flex-col w-full max-w-[1200px] mx-auto px-5 sm:px-10 py-6 sm:py-12 min-h-[calc(100svh-4rem)] justify-between">
+            <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center my-auto py-4">
+              <div class="lg:col-span-7 flex flex-col items-start text-left">
+                <nav aria-label="Breadcrumb" class="mb-4 font-mono text-xs text-ink-soft flex items-center gap-2">
+                  <a href="../" class="hover:text-forest transition-colors">MellowBind</a>
+                  <span class="text-rule" aria-hidden="true">/</span>
+                  <span class="text-ink font-semibold">Merge PDF</span>
+                </nav>
+                <h1 class="font-display text-4xl sm:text-[50px] xl:text-[56px] font-medium tracking-[-0.025em] text-ink leading-[1.06]">
+                  Merge PDFs offline,<br />with zero uploads.
+                </h1>
+                <p class="mt-5 text-[15px] sm:text-base text-ink-soft max-w-[33rem] leading-[1.65]">
+                  Combine multiple PDFs, JPGs, and PNGs right inside your browser. Reorder whole documents, trim each file with custom Keep ranges, flatten forms if needed, and download one clean PDF.
+                </p>
+
+                <div
+                  id="landing-dropzone"
+                  role="button"
+                  tabindex="0"
+                  aria-label="Drop PDF, JPG, or PNG files to merge, or press Enter to choose files"
+                  class="mt-8 w-full max-w-[30rem] rounded-2xl border border-dashed border-[#C7B9A5] bg-surface p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[0_10px_30px_rgba(37,33,29,0.055),0_1px_3px_rgba(37,33,29,0.04)] transition-all duration-200 cursor-pointer hover:border-forest hover:shadow-[0_14px_34px_rgba(53,94,82,0.11)] focus-visible:outline-2 focus-visible:outline-forest focus-visible:outline-offset-2"
+                >
+                  <div class="flex items-center gap-3.5 min-w-0">
+                    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sage-wash text-forest border border-forest/15">
+                      <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 16V4" />
+                        <path d="m7 9 5-5 5 5" />
+                        <path d="M5 20h14" />
+                      </svg>
+                    </span>
+                    <div class="min-w-0">
+                      <div class="text-sm font-semibold text-ink">Drop PDFs, JPGs, or PNGs</div>
+                      <div class="text-xs text-ink-soft mt-0.5">Opens directly in Merge view</div>
+                    </div>
+                  </div>
+                  <span class="btn-press inline-flex h-10 shrink-0 items-center justify-center rounded-xl bg-forest px-5 text-[13px] font-semibold text-[#FCFBF7] shadow-[0_6px_16px_rgba(53,94,82,0.22)] hover:bg-forest-hover">
+                    Choose files
+                  </span>
+                </div>
+
+                <noscript>
+                  <p class="mt-4 rounded-xl border border-rule bg-surface px-4 py-2.5 text-xs font-medium text-ink-soft">
+                    Enable JavaScript to merge PDF files locally in your browser.
+                  </p>
+                </noscript>
+
+                <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-soft font-mono">
+                  <span>PDF + JPG + PNG</span>
+                  <span class="text-rule" aria-hidden="true">/</span>
+                  <span>Keep-range trimming</span>
+                  <span class="text-rule" aria-hidden="true">/</span>
+                  <span>No watermarks</span>
+                </div>
+              </div>
+
+              <div class="lg:col-span-5">
+                <div class="rounded-3xl border border-rule/85 bg-surface/85 backdrop-blur-sm p-6 shadow-[0_18px_46px_rgba(37,33,29,0.065)] space-y-4">
+                  <h2 class="font-display text-xl font-medium text-ink">How to merge PDFs in 3 steps</h2>
+                  <ol class="space-y-3.5 text-sm text-ink-soft">
+                    <li class="flex gap-3">
+                      <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-sage-wash font-mono text-xs font-bold text-forest">1</span>
+                      <span><strong class="text-ink">Add your files:</strong> Drop PDFs, JPGs, or PNGs onto the page — nothing leaves your device.</span>
+                    </li>
+                    <li class="flex gap-3">
+                      <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-sage-wash font-mono text-xs font-bold text-forest">2</span>
+                      <span><strong class="text-ink">Order &amp; trim:</strong> Drag files into order and set a <code class="font-mono text-xs text-ink">Keep</code> range (like <code class="font-mono text-xs text-ink">1-3, 5</code>) to include only needed pages.</span>
+                    </li>
+                    <li class="flex gap-3">
+                      <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-sage-wash font-mono text-xs font-bold text-forest">3</span>
+                      <span><strong class="text-ink">Export one PDF:</strong> Click Export, optionally flatten forms or scrub metadata, and download instantly.</span>
+                    </li>
+                  </ol>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="relative z-10 border-t border-rule/80 bg-[#F6F1E7]/72 backdrop-blur-sm">
+            <div class="w-full max-w-[1200px] mx-auto px-5 sm:px-10 py-14 space-y-12">
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="rounded-2xl border border-rule/80 bg-surface/85 p-5">
+                  <h2 class="text-sm font-semibold text-ink">How do I merge PDFs without uploading them?</h2>
+                  <p class="mt-1.5 text-[13px] text-ink-soft leading-relaxed">Drop your PDF, JPG, or PNG files into MellowBind, reorder files or individual pages, trim any source with a Keep range, and export directly from browser memory.</p>
+                </div>
+                <div class="rounded-2xl border border-rule/80 bg-surface/85 p-5">
+                  <h2 class="text-sm font-semibold text-ink">Can I combine images and PDFs into one PDF?</h2>
+                  <p class="mt-1.5 text-[13px] text-ink-soft leading-relaxed">Yes. Drop JPG and PNG images alongside PDF files, arrange them in any order, rotate them 90° clockwise, and bind them into a single PDF.</p>
+                </div>
+                <div class="rounded-2xl border border-rule/80 bg-surface/85 p-5">
+                  <h2 class="text-sm font-semibold text-ink">Are fillable PDF forms preserved safely?</h2>
+                  <p class="mt-1.5 text-[13px] text-ink-soft leading-relaxed">Toggle Flatten Forms in the Export modal before copying pages so AcroForm field values stay cleanly rendered in every viewer.</p>
+                </div>
+              </div>
+
+              <footer class="pt-6 border-t border-rule/85 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs text-ink-soft">
+                <p><span class="font-semibold text-ink">MellowBind</span> — Private, offline-capable PDF workbench.</p>
+                <nav aria-label="Footer navigation" class="flex flex-wrap items-center gap-x-4 gap-y-2">
+                  <a href="../" class="hover:text-forest transition-colors">Home</a>
+                  <a href="../split-pdf/" class="hover:text-forest transition-colors">Split PDF</a>
+                  <a href="../remove-pdf-metadata/" class="hover:text-forest transition-colors">Scrub Metadata</a>
+                  <a href="../pdf-to-png/" class="hover:text-forest transition-colors">PDF to PNG</a>
+                  <a href="https://github.com/ARAVINDHANJEEVA/MellowBind" target="_blank" rel="noopener noreferrer" class="hover:text-forest transition-colors">GitHub</a>
+                </nav>
+              </footer>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,12 +1,72 @@
 export interface DropzoneCallbacks {
   onFiles: (files: FileList | File[]) => void;
   onPickClick: () => void;
+  onDragFilesIntent?: () => void;
 }
 
 function hasDraggedFiles(event: DragEvent): boolean {
   const types = event.dataTransfer?.types;
   if (!types) return false;
   return Array.from(types).includes('Files');
+}
+
+export function bindEmptyDropzone(
+  wrapper: HTMLElement,
+  callbacks: DropzoneCallbacks,
+): HTMLElement {
+  const dropBar = wrapper.querySelector<HTMLElement>('#landing-dropzone');
+
+  if (dropBar) {
+    dropBar.addEventListener('click', () => callbacks.onPickClick());
+    dropBar.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        callbacks.onPickClick();
+      }
+    });
+  }
+
+  const setDragActive = (active: boolean) => {
+    wrapper.classList.toggle('is-landing-drag', active);
+    if (dropBar) {
+      dropBar.classList.toggle('border-forest', active);
+      dropBar.classList.toggle('bg-sage-wash/75', active);
+      dropBar.classList.toggle('scale-[1.01]', active);
+    }
+  };
+
+  wrapper.addEventListener('dragenter', (e) => {
+    if (!hasDraggedFiles(e)) return;
+    e.preventDefault();
+    callbacks.onDragFilesIntent?.();
+    setDragActive(true);
+  });
+  wrapper.addEventListener('dragover', (e) => {
+    if (!hasDraggedFiles(e)) return;
+    e.preventDefault();
+    setDragActive(true);
+  });
+  wrapper.addEventListener('dragleave', (e) => {
+    if (!wrapper.contains(e.relatedTarget as Node | null)) {
+      setDragActive(false);
+    }
+  });
+  wrapper.addEventListener('drop', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragActive(false);
+    if (e.dataTransfer?.files && e.dataTransfer.files.length > 0) {
+      callbacks.onFiles(e.dataTransfer.files);
+    }
+  });
+  window.addEventListener('dragend', () => setDragActive(false));
+  window.addEventListener('blur', () => setDragActive(false));
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') setDragActive(false);
+  });
+  document.addEventListener('mouseleave', () => setDragActive(false));
+
+  return wrapper;
 }
 
 export function createEmptyDropzone(callbacks: DropzoneCallbacks): HTMLElement {
@@ -93,14 +153,6 @@ export function createEmptyDropzone(callbacks: DropzoneCallbacks): HTMLElement {
       Choose files
     </span>
   `;
-
-  dropBar.addEventListener('click', () => callbacks.onPickClick());
-  dropBar.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      callbacks.onPickClick();
-    }
-  });
 
   const formatsLine = document.createElement('div');
   formatsLine.className = 'mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-soft font-mono';
@@ -235,47 +287,9 @@ export function createEmptyDropzone(callbacks: DropzoneCallbacks): HTMLElement {
     </div>
   `;
 
-  // Make the entire landing section a responsive drop target for effortless UX.
-  const setDragActive = (active: boolean) => {
-    wrapper.classList.toggle('is-landing-drag', active);
-    dropBar.classList.toggle('border-forest', active);
-    dropBar.classList.toggle('bg-sage-wash/75', active);
-    dropBar.classList.toggle('scale-[1.01]', active);
-  };
-
-  wrapper.addEventListener('dragenter', (e) => {
-    if (!hasDraggedFiles(e)) return;
-    e.preventDefault();
-    setDragActive(true);
-  });
-  wrapper.addEventListener('dragover', (e) => {
-    if (!hasDraggedFiles(e)) return;
-    e.preventDefault();
-    setDragActive(true);
-  });
-  wrapper.addEventListener('dragleave', (e) => {
-    if (!wrapper.contains(e.relatedTarget as Node | null)) {
-      setDragActive(false);
-    }
-  });
-  wrapper.addEventListener('drop', (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setDragActive(false);
-    if (e.dataTransfer?.files && e.dataTransfer.files.length > 0) {
-      callbacks.onFiles(e.dataTransfer.files);
-    }
-  });
-  window.addEventListener('dragend', () => setDragActive(false));
-  window.addEventListener('blur', () => setDragActive(false));
-  window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') setDragActive(false);
-  });
-  document.addEventListener('mouseleave', () => setDragActive(false));
-
   container.append(hero, features);
   wrapper.append(backdrop, container);
-  return wrapper;
+  return bindEmptyDropzone(wrapper, callbacks);
 }
 
 export function mountGlobalDropOverlay(

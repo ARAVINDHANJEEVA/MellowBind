@@ -1,10 +1,10 @@
 import { store } from '../state/store';
 import {
   getDefaultPdfFilename,
+  getDefaultPngFilename,
   getDefaultSplitFilename,
   type ExportSplitInput,
-} from '../pdf/exportPdf';
-import { getDefaultPngFilename } from '../pdf/exportPng';
+} from '../utils/exportNames';
 import { escapeHtml } from '../utils/format';
 
 export type ExportChoice = 'all' | 'selected' | 'png';

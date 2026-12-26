@@ -1,5 +1,13 @@
-import { getPdfDocumentProxy } from '../pdf/ingest';
+import type { PDFPageProxy } from 'pdfjs-dist';
 import { store } from '../state/store';
+
+let ingestModulePromise: Promise<typeof import('../pdf/ingest')> | null = null;
+function loadIngest() {
+  if (!ingestModulePromise) {
+    ingestModulePromise = import('../pdf/ingest');
+  }
+  return ingestModulePromise;
+}
 
 export const GRID_THUMBNAIL_SCALE = 0.35;
 export const SINGLE_VIEW_SCALE = 1.35;
@@ -145,8 +153,9 @@ export class ThumbnailRenderer {
     // Skip if a higher-res render already finished while queued.
     if (doneScale >= job.scale) return;
 
-    let page: Awaited<ReturnType<Awaited<ReturnType<typeof getPdfDocumentProxy>>['getPage']>> | null = null;
+    let page: PDFPageProxy | null = null;
     try {
+      const { getPdfDocumentProxy } = await loadIngest();
       const doc = await getPdfDocumentProxy(source);
       page = await doc.getPage(job.pageIndex + 1);
       if (!job.canvas.isConnected) return;

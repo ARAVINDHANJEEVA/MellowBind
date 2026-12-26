@@ -1,5 +1,13 @@
-import { getPdfDocumentProxy } from '../pdf/ingest';
+import type { PDFPageProxy } from 'pdfjs-dist';
 import { store } from '../state/store';
+
+let ingestModulePromise: Promise<typeof import('../pdf/ingest')> | null = null;
+function loadIngest() {
+  if (!ingestModulePromise) {
+    ingestModulePromise = import('../pdf/ingest');
+  }
+  return ingestModulePromise;
+}
 import { SOURCE_ACCENTS } from '../types';
 import { normalizeRotation } from '../utils/format';
 
@@ -417,8 +425,9 @@ export class PreviewModal {
     }
 
     if (source.kind === 'pdf') {
-      let page: Awaited<ReturnType<Awaited<ReturnType<typeof getPdfDocumentProxy>>['getPage']>> | null = null;
+      let page: PDFPageProxy | null = null;
       try {
+        const { getPdfDocumentProxy } = await loadIngest();
         const doc = await getPdfDocumentProxy(source);
         page = await doc.getPage(item.pageIndex + 1);
         if (token !== this.renderToken) return;

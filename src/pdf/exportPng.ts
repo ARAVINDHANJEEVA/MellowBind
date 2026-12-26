@@ -11,17 +11,7 @@ import {
   uniqueZipEntryName,
 } from '../utils/format';
 
-export function getDefaultPngFilename(items: PageItem[]): string {
-  if (items.length === 1) {
-    const item = items[0];
-    const source = store.sources.get(item.sourceId);
-    if (source) {
-      return formatSinglePngName(source.name, item.pageIndex, source.kind === 'image');
-    }
-    return 'mellowbind-page.png';
-  }
-  return 'mellowbind-pages.zip';
-}
+export { getDefaultPngFilename } from '../utils/exportNames';
 
 const MAX_CANVAS_DIM = 4096;
 const MAX_CANVAS_AREA = 16_000_000; // Safari/iOS safe ceiling (~16 MP)

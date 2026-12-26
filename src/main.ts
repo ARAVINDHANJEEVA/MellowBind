@@ -1,17 +1,75 @@
 import './style.css';
-import { exportPdf, exportSplitPdfs, type ExportSplitInput } from './pdf/exportPdf';
-import { exportPngs } from './pdf/exportPng';
-import { ingestFiles } from './pdf/ingest';
-import { initPdfWorker } from './pdf/worker';
 import { store } from './state/store';
-import { createEmptyDropzone, mountGlobalDropOverlay } from './ui/dropzone';
+import {
+  bindEmptyDropzone,
+  createEmptyDropzone,
+  mountGlobalDropOverlay,
+} from './ui/dropzone';
 import { ExportModal } from './ui/exportModal';
 import { PageGrid } from './ui/grid';
 import { MetadataPopover } from './ui/metadataPopover';
 import { PreviewModal } from './ui/previewModal';
 import { showToast } from './ui/toast';
+import type { ExportSplitInput } from './utils/exportNames';
 
-initPdfWorker();
+const assetBase = document.documentElement.dataset.assetBase ?? './';
+const defaultMode = document.documentElement.dataset.defaultMode;
+if (defaultMode === 'merge' || defaultMode === 'split') {
+  store.setMode(defaultMode);
+}
+
+// Register the service worker relative to the app root so nested tool pages share one SW scope.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker
+      .register(`${assetBase}sw.js`, { scope: assetBase })
+      .catch(() => {});
+  });
+}
+
+// Lazy-load heavy PDF engines (pdf-lib, pdfjs-dist, fflate) only when needed.
+let pdfEnginePromise: Promise<{
+  initPdfWorker: () => void;
+  ingestFiles: typeof import('./pdf/ingest').ingestFiles;
+}> | null = null;
+
+function loadPdfEngine() {
+  if (!pdfEnginePromise) {
+    pdfEnginePromise = Promise.all([
+      import('./pdf/worker'),
+      import('./pdf/ingest'),
+    ]).then(([workerMod, ingestMod]) => {
+      workerMod.initPdfWorker();
+      return {
+        initPdfWorker: workerMod.initPdfWorker,
+        ingestFiles: ingestMod.ingestFiles,
+      };
+    });
+  }
+  return pdfEnginePromise;
+}
+
+let exportPdfModPromise: Promise<typeof import('./pdf/exportPdf')> | null = null;
+function loadExportPdfModule() {
+  if (!exportPdfModPromise) {
+    exportPdfModPromise = import('./pdf/exportPdf');
+  }
+  return exportPdfModPromise;
+}
+
+let exportPngModPromise: Promise<typeof import('./pdf/exportPng')> | null = null;
+function loadExportPngModule() {
+  if (!exportPngModPromise) {
+    exportPngModPromise = import('./pdf/exportPng');
+  }
+  return exportPngModPromise;
+}
+
+function warmPdfEngine(): void {
+  void loadPdfEngine().catch(() => {
+    pdfEnginePromise = null;
+  });
+}
 
 const app = document.getElementById('app');
 if (!app) {
@@ -53,9 +111,15 @@ async function handleFiles(fileList: FileList | File[]): Promise<void> {
     }, 180);
   }
 
-  let result: Awaited<ReturnType<typeof ingestFiles>>;
+  let result: Awaited<ReturnType<typeof import('./pdf/ingest').ingestFiles>>;
   try {
+    const { ingestFiles } = await loadPdfEngine();
     result = await ingestFiles(fileList);
+  } catch (err) {
+    pdfEnginePromise = null;
+    const message = err instanceof Error ? err.message : 'Could not load PDF engine.';
+    showToast(message, 'error', 6000);
+    return;
   } finally {
     activeIngests = Math.max(0, activeIngests - 1);
     if (activeIngests === 0 && ingestToastTimer) {
@@ -111,6 +175,7 @@ function openFilePicker(): void {
     showToast('Please wait for the current export to finish.', 'warning');
     return;
   }
+  warmPdfEngine();
   fileInput.click();
 }
 
@@ -129,6 +194,7 @@ async function runExportPdf(mode: 'all' | 'selected', customName?: string): Prom
 
   store.setExportState(true, 'Building PDF…');
   try {
+    const { exportPdf } = await loadExportPdfModule();
     const result = await exportPdf(targetItems, store.options, mode, customName);
     showToast(
       `Downloaded ${result.filename} (${result.pageCount} ${result.pageCount === 1 ? 'page' : 'pages'}).`,
@@ -147,6 +213,7 @@ async function runExportSplit(parts: ExportSplitInput[], customName?: string): P
 
   store.setExportState(true, `Splitting 0 / ${parts.length}…`);
   try {
+    const { exportSplitPdfs } = await loadExportPdfModule();
     const result = await exportSplitPdfs(
       parts,
       store.options,
@@ -177,6 +244,7 @@ async function runExportPng(customName?: string): Promise<void> {
 
   store.setExportState(true, `Rendering 0 / ${targetItems.length}…`);
   try {
+    const { exportPngs } = await loadExportPngModule();
     const result = await exportPngs(
       targetItems,
       (current, total) => {
@@ -215,31 +283,13 @@ const exportModal = new ExportModal({
 
 const metadataPopover = new MetadataPopover();
 
-// Calm frosted linen header harmonizing with the Mellow paper canvas.
-const header = document.createElement('header');
-header.className =
-  'sticky top-0 z-40 border-b border-forest/12 bg-[#FBF8F3]/86 backdrop-blur-md text-ink';
-
-const headerInner = document.createElement('div');
-headerInner.className =
-  'mx-auto flex w-full max-w-[1440px] items-center justify-between gap-2 sm:gap-3 px-3.5 sm:px-10 h-16';
-
-const leftGroup = document.createElement('div');
-leftGroup.className = 'flex items-center gap-2 sm:gap-3 min-w-0';
-
-const brand = document.createElement('div');
-brand.className = 'flex items-center gap-2 sm:gap-2.5 min-w-0';
-brand.innerHTML = `
-  <img src="./icon.svg" alt="" class="h-7 w-7 sm:h-8 sm:w-8 rounded-lg shadow-[0_3px_10px_rgba(31,86,74,0.22)] shrink-0" width="32" height="32" />
-  <span class="font-display text-[19px] sm:text-[25px] font-medium tracking-[-0.028em] text-ink leading-none truncate">
-    MellowBind
-  </span>
-`;
-
-leftGroup.append(brand);
-
-const rightGroup = document.createElement('div');
-rightGroup.className = 'flex items-center gap-1.5 sm:gap-2.5 shrink-0';
+// Reuse pre-rendered static header/main/dropzone for instant LCP and zero CLS.
+const existingHeader = app.querySelector('header');
+const header = existingHeader ?? document.createElement('header');
+if (!existingHeader) {
+  header.className =
+    'sticky top-0 z-40 border-b border-forest/12 bg-[#FBF8F3]/86 backdrop-blur-md text-ink';
+}
 
 const headerExportBtn = document.createElement('button');
 headerExportBtn.type = 'button';
@@ -264,21 +314,57 @@ headerExportBtn.addEventListener('click', () => {
   exportModal.open();
 });
 
-rightGroup.append(metadataPopover.element, headerExportBtn);
-headerInner.append(leftGroup, rightGroup);
-header.append(headerInner);
+const existingHeaderActions = header.querySelector<HTMLElement>('[data-role="header-actions"]');
+if (existingHeaderActions) {
+  existingHeaderActions.append(metadataPopover.element, headerExportBtn);
+} else {
+  const headerInner = document.createElement('div');
+  headerInner.className =
+    'mx-auto flex w-full max-w-[1440px] items-center justify-between gap-2 sm:gap-3 px-3.5 sm:px-10 h-16';
 
-const main = document.createElement('main');
-main.className = 'relative z-0 flex-1 flex flex-col overflow-x-clip';
+  const leftGroup = document.createElement('div');
+  leftGroup.className = 'flex items-center gap-2 sm:gap-3 min-w-0';
+
+  const brand = document.createElement('a');
+  brand.href = assetBase;
+  brand.className = 'flex items-center gap-2 sm:gap-2.5 min-w-0 rounded-lg focus-visible:outline-2 focus-visible:outline-forest';
+  brand.innerHTML = `
+    <img src="${assetBase}icon.svg" alt="" class="h-7 w-7 sm:h-8 sm:w-8 rounded-lg shadow-[0_3px_10px_rgba(31,86,74,0.22)] shrink-0" width="32" height="32" />
+    <span class="font-display text-[19px] sm:text-[25px] font-medium tracking-[-0.028em] text-ink leading-none truncate">
+      MellowBind
+    </span>
+  `;
+  leftGroup.append(brand);
+
+  const rightGroup = document.createElement('div');
+  rightGroup.className = 'flex items-center gap-1.5 sm:gap-2.5 shrink-0';
+  rightGroup.append(metadataPopover.element, headerExportBtn);
+  headerInner.append(leftGroup, rightGroup);
+  header.append(headerInner);
+  app.append(header);
+}
+
+const existingMain = app.querySelector('main');
+const main = existingMain ?? document.createElement('main');
+if (!existingMain) {
+  main.className = 'relative z-0 flex-1 flex flex-col overflow-x-clip';
+  app.append(main);
+}
 
 const previewModal = new PreviewModal();
 
-const emptyDropzone = createEmptyDropzone({
-  onFiles: (files) => {
+const dropzoneCallbacks = {
+  onFiles: (files: FileList | File[]) => {
     void handleFiles(files);
   },
   onPickClick: openFilePicker,
-});
+  onDragFilesIntent: warmPdfEngine,
+};
+
+const existingDropzone = document.getElementById('empty-dropzone');
+const emptyDropzone = existingDropzone
+  ? bindEmptyDropzone(existingDropzone, dropzoneCallbacks)
+  : createEmptyDropzone(dropzoneCallbacks);
 
 const grid = new PageGrid({
   onAddFilesClick: openFilePicker,
@@ -316,8 +402,10 @@ const grid = new PageGrid({
   },
 });
 
-main.append(emptyDropzone, grid.element);
-app.append(header, main);
+if (!existingDropzone) {
+  main.append(emptyDropzone);
+}
+main.append(grid.element);
 
 mountGlobalDropOverlay(
   () => store.items.length > 0,
