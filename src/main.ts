@@ -98,14 +98,18 @@ document.body.append(fileInput);
 
 let activeIngests = 0;
 let ingestToastTimer = 0;
+let ingestLoadingToastShown = false;
 
 async function handleFiles(fileList: FileList | File[]): Promise<void> {
+  // Snapshot live FileList inputs (fileInput.files / dataTransfer.files) synchronously before any await.
+  const files = Array.from(fileList);
+
   if (store.exportBusy) {
     showToast('Please wait for the current export to finish.', 'warning');
     return;
   }
 
-  const incomingCount = fileList.length;
+  const incomingCount = files.length;
   if (incomingCount === 0) return;
 
   activeIngests += 1;
@@ -113,6 +117,7 @@ async function handleFiles(fileList: FileList | File[]): Promise<void> {
     ingestToastTimer = window.setTimeout(() => {
       ingestToastTimer = 0;
       if (activeIngests > 0 && !store.exportBusy) {
+        ingestLoadingToastShown = true;
         showToast(
           incomingCount === 1 ? 'Loading file…' : `Loading ${incomingCount} files…`,
           'info',
@@ -123,22 +128,31 @@ async function handleFiles(fileList: FileList | File[]): Promise<void> {
   }
 
   let result: Awaited<ReturnType<typeof import('./pdf/ingest').ingestFiles>>;
+  let shouldClearLoadingToast = false;
   try {
     const { ingestFiles } = await loadPdfEngine();
-    result = await ingestFiles(fileList);
+    result = await ingestFiles(files);
   } catch (err) {
     pdfEnginePromise = null;
+    ingestLoadingToastShown = false;
     const message = err instanceof Error ? err.message : 'Could not load PDF engine.';
     showToast(message, 'error', 6000);
     return;
   } finally {
     activeIngests = Math.max(0, activeIngests - 1);
-    if (activeIngests === 0 && ingestToastTimer) {
-      window.clearTimeout(ingestToastTimer);
-      ingestToastTimer = 0;
+    if (activeIngests === 0) {
+      if (ingestToastTimer) {
+        window.clearTimeout(ingestToastTimer);
+        ingestToastTimer = 0;
+      }
+      shouldClearLoadingToast = ingestLoadingToastShown;
+      ingestLoadingToastShown = false;
     }
   }
   const issues = [...result.errors, ...result.warnings];
+  if (issues.length > 0 || result.addedPages > 0) {
+    ingestLoadingToastShown = false;
+  }
 
   // Emit one combined alert since MellowBind shows strictly one toast at a time.
   if (result.errors.length > 0 && result.addedPages > 0) {
@@ -171,14 +185,17 @@ async function handleFiles(fileList: FileList | File[]): Promise<void> {
       'success',
       2800,
     );
+  } else if (shouldClearLoadingToast) {
+    showToast('No pages were added.', 'warning', 3000);
   }
 }
 
 fileInput.addEventListener('change', () => {
-  if (fileInput.files && fileInput.files.length > 0) {
-    void handleFiles(fileInput.files);
-  }
+  const picked = fileInput.files ? Array.from(fileInput.files) : [];
   fileInput.value = '';
+  if (picked.length > 0) {
+    void handleFiles(picked);
+  }
 });
 
 function openFilePicker(): void {
