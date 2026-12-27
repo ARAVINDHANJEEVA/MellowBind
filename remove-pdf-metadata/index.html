@@ -111,133 +111,137 @@
   </head>
   <body class="desk-surface text-ink font-sans antialiased selection:bg-sage-wash selection:text-forest min-h-screen flex flex-col">
     <div id="app" class="min-h-screen flex flex-col">
-      <header class="sticky top-0 z-40 border-b border-forest/12 bg-[#FBF8F3]/86 backdrop-blur-md text-ink">
-        <div class="mx-auto flex w-full max-w-[1440px] items-center justify-between gap-2 sm:gap-3 px-3.5 sm:px-10 h-16">
+      <header class="sticky top-0 z-40 border-b border-forest/10 bg-[#FBF8F3]/85 backdrop-blur-md text-ink">
+        <div class="mx-auto flex w-full max-w-[1440px] items-center justify-between gap-2 sm:gap-3 px-4 sm:px-10 h-16">
           <div class="flex items-center gap-2 sm:gap-3 min-w-0">
-            <a href="../" class="flex items-center gap-2 sm:gap-2.5 min-w-0 rounded-lg focus-visible:outline-2 focus-visible:outline-forest">
+            <a href="../" class="inline-flex min-h-[40px] items-center gap-2 sm:gap-2.5 min-w-0 rounded-lg focus-visible:outline-2 focus-visible:outline-forest">
               <img src="../icon.svg" alt="" class="h-7 w-7 sm:h-8 sm:w-8 rounded-lg shadow-[0_3px_10px_rgba(31,86,74,0.22)] shrink-0" width="32" height="32" />
-              <span class="font-display text-[19px] sm:text-[25px] font-medium tracking-[-0.028em] text-ink leading-none truncate">
+              <span class="font-display text-[19px] sm:text-[24px] font-medium tracking-[-0.028em] text-ink leading-none truncate">
                 MellowBind
               </span>
             </a>
           </div>
-          <div data-role="header-actions" class="flex items-center gap-1.5 sm:gap-2.5 shrink-0"></div>
+          <div data-role="header-actions" class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            <nav data-role="landing-nav" aria-label="PDF workflows" class="hidden md:flex items-center gap-1">
+              <a href="../merge-pdf/" class="rounded-lg px-3 py-1.5 text-[13px] font-medium text-ink-soft transition-colors hover:bg-forest/6 hover:text-ink">Merge</a>
+              <a href="../split-pdf/" class="rounded-lg px-3 py-1.5 text-[13px] font-medium text-ink-soft transition-colors hover:bg-forest/6 hover:text-ink">Split</a>
+              <a href="../remove-pdf-metadata/" aria-current="page" class="rounded-lg bg-[#F5ECDF] px-3 py-1.5 text-[13px] font-semibold text-[#7D531E]">Metadata</a>
+              <a href="../pdf-to-png/" class="rounded-lg px-3 py-1.5 text-[13px] font-medium text-ink-soft transition-colors hover:bg-forest/6 hover:text-ink">PNG</a>
+              <a href="https://github.com/ARAVINDHANJEEVA/MellowBind" target="_blank" rel="noopener noreferrer" aria-label="GitHub repository" class="ml-1.5 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rule/80 bg-surface/75 text-ink-soft transition-colors hover:border-forest/40 hover:text-ink">
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z" /></svg>
+              </a>
+            </nav>
+          </div>
         </div>
       </header>
 
       <main class="relative z-0 flex-1 flex flex-col overflow-x-clip">
-        <section id="empty-dropzone" class="relative overflow-hidden flex-1 flex flex-col w-full transition-colors duration-200">
-          <div class="landing-backdrop" aria-hidden="true">
-            <div class="ambient-orb ambient-orb-sage"></div>
-            <div class="ambient-orb ambient-orb-clay"></div>
-            <div class="ambient-orb ambient-orb-ochre"></div>
-            <div class="sunbeam-wash"></div>
-            <div class="studio-grid-lines"></div>
-            <div class="paper-grain"></div>
-          </div>
+        <section id="empty-dropzone" class="relative flex-1 flex flex-col w-full transition-colors duration-200">
+          <div class="relative overflow-hidden">
+            <div class="landing-backdrop" aria-hidden="true">
+              <div class="ambient-orb ambient-orb-sage"></div>
+              <div class="ambient-orb ambient-orb-clay"></div>
+              <div class="ambient-orb ambient-orb-ochre"></div>
+              <div class="sunbeam-wash"></div>
+              <div class="studio-grid-lines"></div>
+              <div class="paper-grain"></div>
+            </div>
 
-          <div class="relative z-10 flex flex-col w-full max-w-[1200px] mx-auto px-5 sm:px-10 py-6 sm:py-12 min-h-[calc(100svh-4rem)] justify-between">
-            <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center my-auto py-4">
-              <div class="lg:col-span-7 flex flex-col items-start text-left">
-                <nav aria-label="Breadcrumb" class="mb-4 font-mono text-xs text-ink-soft flex items-center gap-2">
-                  <a href="../" class="hover:text-forest transition-colors">MellowBind</a>
-                  <span class="text-rule" aria-hidden="true">/</span>
-                  <span class="text-ink font-semibold">Remove PDF Metadata</span>
-                </nav>
-                <h1 class="font-display text-4xl sm:text-[50px] xl:text-[56px] font-medium tracking-[-0.025em] text-ink leading-[1.06]">
-                  Remove PDF metadata<br />before you share.
-                </h1>
-                <p class="mt-5 text-[15px] sm:text-base text-ink-soft max-w-[33rem] leading-[1.65]">
-                  Inspect hidden Title, Author, Subject, Keywords, Creator, Producer, and creation timestamps locally in your browser — then scrub them cleanly on export with zero uploads.
-                </p>
-
-                <div
-                  id="landing-dropzone"
-                  role="button"
-                  tabindex="0"
-                  aria-label="Drop a PDF file to inspect and scrub metadata, or press Enter to choose files"
-                  class="mt-8 w-full max-w-[30rem] rounded-2xl border border-dashed border-[#C7B9A5] bg-surface p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[0_10px_30px_rgba(37,33,29,0.055),0_1px_3px_rgba(37,33,29,0.04)] transition-all duration-200 cursor-pointer hover:border-forest hover:shadow-[0_14px_34px_rgba(53,94,82,0.11)] focus-visible:outline-2 focus-visible:outline-forest focus-visible:outline-offset-2"
-                >
-                  <div class="flex items-center gap-3.5 min-w-0">
-                    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#F5ECDF] text-[#9B6B2E] border border-[#9B6B2E]/20">
-                      <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
-                        <circle cx="12" cy="12" r="3" />
-                      </svg>
-                    </span>
-                    <div class="min-w-0">
-                      <div class="text-sm font-semibold text-ink">Drop a PDF to inspect</div>
-                      <div class="text-xs text-ink-soft mt-0.5">Scrub on export is enabled by default</div>
-                    </div>
-                  </div>
-                  <span class="btn-press inline-flex h-10 shrink-0 items-center justify-center rounded-xl bg-forest px-5 text-[13px] font-semibold text-[#FCFBF7] shadow-[0_6px_16px_rgba(53,94,82,0.22)] hover:bg-forest-hover">
-                    Choose PDF
-                  </span>
-                </div>
-
-                <noscript>
-                  <p class="mt-4 rounded-xl border border-rule bg-surface px-4 py-2.5 text-xs font-medium text-ink-soft">
-                    Enable JavaScript to inspect and remove PDF metadata locally in your browser.
+            <div class="relative z-10 flex flex-col w-full max-w-[1200px] mx-auto px-4 sm:px-8 lg:px-10 pt-7 pb-10 sm:pt-12 sm:pb-14">
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+                <div class="lg:col-span-7 flex flex-col items-start text-left">
+                  <nav aria-label="Breadcrumb" class="mb-4 font-mono text-xs text-ink-soft flex items-center gap-2">
+                    <a href="../" class="hover:text-forest transition-colors">MellowBind</a>
+                    <span class="text-rule" aria-hidden="true">/</span>
+                    <span class="text-ink font-semibold">Remove PDF Metadata</span>
+                  </nav>
+                  <h1 class="font-display text-[36px] sm:text-[50px] xl:text-[56px] font-medium tracking-[-0.03em] text-ink leading-[1.05]">
+                    Remove PDF metadata<br />before <span class="text-[#7D531E]">you share.</span>
+                  </h1>
+                  <p class="mt-4 sm:mt-5 text-[15px] sm:text-base text-ink-soft max-w-[33rem] leading-[1.62]">
+                    Inspect hidden Title, Author, Subject, Keywords, Creator, Producer, and creation timestamps locally in your browser — then scrub them cleanly on export with zero uploads.
                   </p>
-                </noscript>
 
-                <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-soft font-mono">
-                  <span>Clears Info fields</span>
-                  <span class="text-rule" aria-hidden="true">/</span>
-                  <span>Resets dates to 1970-01-01</span>
-                  <span class="text-rule" aria-hidden="true">/</span>
-                  <span>connect-src 'none'</span>
+                  <div
+                    id="landing-dropzone"
+                    role="button"
+                    tabindex="0"
+                    aria-label="Drop a PDF file to inspect and scrub metadata, or press Enter to choose files"
+                    class="landing-drop-card mt-6 sm:mt-8 w-full max-w-[30rem] rounded-2xl border border-dashed border-[#C2B39E] bg-surface/95 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4 shadow-[0_12px_32px_rgba(31,27,24,0.065),0_1px_3px_rgba(31,27,24,0.04)] cursor-pointer focus-visible:outline-2 focus-visible:outline-forest focus-visible:outline-offset-2"
+                  >
+                    <div class="flex items-center gap-3.5 min-w-0">
+                      <span class="drop-icon-wrap flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#F5ECDF] text-[#9B6B2E] border border-[#9B6B2E]/20">
+                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+                          <circle cx="12" cy="12" r="3" />
+                        </svg>
+                      </span>
+                      <div class="min-w-0">
+                        <div class="text-sm font-semibold text-ink">Drop a PDF to inspect</div>
+                        <div class="text-xs text-ink-soft mt-0.5">Scrub on export is enabled by default</div>
+                      </div>
+                    </div>
+                    <span class="btn-press inline-flex h-11 sm:h-10 w-full sm:w-auto shrink-0 items-center justify-center rounded-xl bg-forest px-5 text-[13px] font-semibold text-[#FCFBF7] shadow-[0_6px_16px_rgba(31,86,74,0.22)] hover:bg-forest-hover">
+                      Choose PDF
+                    </span>
+                  </div>
+
+                  <noscript>
+                    <p class="mt-3 rounded-xl border border-rule bg-surface px-4 py-2.5 text-xs font-medium text-ink-soft">
+                      Enable JavaScript to inspect and remove PDF metadata locally in your browser.
+                    </p>
+                  </noscript>
+
+                  <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12px] font-medium text-ink-soft">
+                    <span class="inline-flex items-center gap-1.5 whitespace-nowrap"><svg class="h-3.5 w-3.5 text-forest" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>Clears Info fields</span>
+                    <span class="inline-flex items-center gap-1.5 whitespace-nowrap"><svg class="h-3.5 w-3.5 text-forest" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>Resets dates</span>
+                    <span class="inline-flex items-center gap-1.5 whitespace-nowrap"><svg class="h-3.5 w-3.5 text-forest" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>connect-src 'none'</span>
+                  </div>
                 </div>
-              </div>
 
-              <div class="lg:col-span-5">
-                <div class="rounded-3xl border border-rule/85 bg-surface/85 backdrop-blur-sm p-6 shadow-[0_18px_46px_rgba(37,33,29,0.065)] space-y-4">
-                  <h2 class="font-display text-xl font-medium text-ink">How to scrub metadata in 3 steps</h2>
-                  <ol class="space-y-3.5 text-sm text-ink-soft">
-                    <li class="flex gap-3">
-                      <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#F5ECDF] font-mono text-xs font-bold text-[#9B6B2E]">1</span>
-                      <span><strong class="text-ink">Load your PDF:</strong> Drop the file onto the workbench — it stays strictly inside browser memory.</span>
-                    </li>
-                    <li class="flex gap-3">
-                      <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#F5ECDF] font-mono text-xs font-bold text-[#9B6B2E]">2</span>
-                      <span><strong class="text-ink">Inspect Info fields:</strong> Open the <strong class="text-ink">Metadata</strong> button next to Export to see embedded author, software, and timestamps.</span>
-                    </li>
-                    <li class="flex gap-3">
-                      <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#F5ECDF] font-mono text-xs font-bold text-[#9B6B2E]">3</span>
-                      <span><strong class="text-ink">Export clean PDF:</strong> With <strong class="text-ink">Scrub Metadata</strong> checked, download your cleaned copy immediately.</span>
-                    </li>
-                  </ol>
+                <div class="lg:col-span-5">
+                  <div class="rounded-3xl border border-rule/80 bg-surface/85 backdrop-blur-sm p-6 shadow-[0_18px_46px_rgba(31,27,24,0.06)] space-y-4">
+                    <h2 class="font-display text-xl font-medium text-ink">How to scrub metadata in 3 steps</h2>
+                    <ol class="space-y-3.5 text-sm text-ink-soft">
+                      <li class="flex gap-3">
+                        <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#F5ECDF] font-mono text-xs font-bold text-[#9B6B2E]">1</span>
+                        <span><strong class="text-ink">Load your PDF:</strong> Drop the file onto the workbench — it stays strictly inside browser memory.</span>
+                      </li>
+                      <li class="flex gap-3">
+                        <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#F5ECDF] font-mono text-xs font-bold text-[#9B6B2E]">2</span>
+                        <span><strong class="text-ink">Inspect Info fields:</strong> Open the <strong class="text-ink">Metadata</strong> button next to Export to see embedded author, software, and timestamps.</span>
+                      </li>
+                      <li class="flex gap-3">
+                        <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#F5ECDF] font-mono text-xs font-bold text-[#9B6B2E]">3</span>
+                        <span><strong class="text-ink">Export clean PDF:</strong> With <strong class="text-ink">Scrub Metadata</strong> checked, download your cleaned copy immediately.</span>
+                      </li>
+                    </ol>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
 
-          <div class="relative z-10 border-t border-rule/80 bg-[#F6F1E7]/72 backdrop-blur-sm">
-            <div class="w-full max-w-[1200px] mx-auto px-5 sm:px-10 py-14 space-y-12">
-              <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div class="rounded-2xl border border-rule/80 bg-surface/85 p-5">
+          <div class="landing-lower relative z-10">
+            <div class="w-full max-w-[1200px] mx-auto px-4 sm:px-8 lg:px-10 pt-8 pb-12 sm:pt-12 sm:pb-16 space-y-10">
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5 sm:gap-4">
+                <div class="rounded-2xl border border-rule/80 bg-surface/85 p-5 shadow-[0_6px_18px_rgba(31,27,24,0.03)]">
                   <h2 class="text-sm font-semibold text-ink">What metadata fields are removed?</h2>
                   <p class="mt-1.5 text-[13px] text-ink-soft leading-relaxed">Title, Author, Subject, Keywords, Creator, and Producer are cleared, and creation/modification dates are reset to 1970-01-01 UTC.</p>
                 </div>
-                <div class="rounded-2xl border border-rule/80 bg-surface/85 p-5">
+                <div class="rounded-2xl border border-rule/80 bg-surface/85 p-5 shadow-[0_6px_18px_rgba(31,27,24,0.03)]">
                   <h2 class="text-sm font-semibold text-ink">Is it safe for confidential PDFs?</h2>
-                  <p class="mt-1.5 text-[13px] text-ink-soft leading-relaxed">Yes. Your file never leaves your tab, and the production CSP enforces connect-src 'none' so the app cannot phone home.</p>
+                  <p class="mt-1.5 text-[13px] text-ink-soft leading-relaxed">Yes. Your file never leaves your tab, and the production CSP enforces <code class="font-mono text-xs text-ink bg-desk px-1 py-0.5 rounded whitespace-nowrap">connect-src 'none'</code> so the app cannot phone home.</p>
                 </div>
-                <div class="rounded-2xl border border-rule/80 bg-surface/85 p-5">
+                <div class="rounded-2xl border border-rule/80 bg-surface/85 p-5 shadow-[0_6px_18px_rgba(31,27,24,0.03)]">
                   <h2 class="text-sm font-semibold text-ink">Can I inspect metadata first?</h2>
                   <p class="mt-1.5 text-[13px] text-ink-soft leading-relaxed">Yes. Click the Metadata button next to Export to review every embedded field before saving the scrubbed PDF.</p>
                 </div>
               </div>
 
-              <footer class="pt-6 border-t border-rule/85 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs text-ink-soft">
-                <p><span class="font-semibold text-ink">MellowBind</span> — Private, offline-capable PDF workbench.</p>
-                <nav aria-label="Footer navigation" class="flex flex-wrap items-center gap-x-4 gap-y-2">
-                  <a href="../" class="hover:text-forest transition-colors">Home</a>
-                  <a href="../merge-pdf/" class="hover:text-forest transition-colors">Merge PDF</a>
-                  <a href="../split-pdf/" class="hover:text-forest transition-colors">Split PDF</a>
-                  <a href="../pdf-to-png/" class="hover:text-forest transition-colors">PDF to PNG</a>
-                  <a href="https://github.com/ARAVINDHANJEEVA/MellowBind" target="_blank" rel="noopener noreferrer" class="hover:text-forest transition-colors">GitHub</a>
-                </nav>
+              <footer class="pt-6 border-t border-rule/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-ink-soft">
+                <p class="flex items-center gap-2"><img src="../icon.svg" alt="" class="h-5 w-5 rounded-md shrink-0" width="20" height="20" /><span><span class="font-semibold text-ink">MellowBind</span> — Client-side, offline-capable PDF workbench.</span></p>
+                <p class="font-mono text-[11px] text-ink-soft">Zero uploads · Zero telemetry</p>
               </footer>
             </div>
           </div>

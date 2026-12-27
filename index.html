@@ -112,283 +112,343 @@
   </head>
   <body class="desk-surface text-ink font-sans antialiased selection:bg-sage-wash selection:text-forest min-h-screen flex flex-col">
     <div id="app" class="min-h-screen flex flex-col">
-      <header class="sticky top-0 z-40 border-b border-forest/12 bg-[#FBF8F3]/86 backdrop-blur-md text-ink">
-        <div class="mx-auto flex w-full max-w-[1440px] items-center justify-between gap-2 sm:gap-3 px-3.5 sm:px-10 h-16">
+      <header class="sticky top-0 z-40 border-b border-forest/10 bg-[#FBF8F3]/85 backdrop-blur-md text-ink">
+        <div class="mx-auto flex w-full max-w-[1440px] items-center justify-between gap-2 sm:gap-3 px-4 sm:px-10 h-16">
           <div class="flex items-center gap-2 sm:gap-3 min-w-0">
-            <a href="./" class="flex items-center gap-2 sm:gap-2.5 min-w-0 rounded-lg focus-visible:outline-2 focus-visible:outline-forest">
+            <a href="./" class="inline-flex min-h-[40px] items-center gap-2 sm:gap-2.5 min-w-0 rounded-lg focus-visible:outline-2 focus-visible:outline-forest">
               <img src="./icon.svg" alt="" class="h-7 w-7 sm:h-8 sm:w-8 rounded-lg shadow-[0_3px_10px_rgba(31,86,74,0.22)] shrink-0" width="32" height="32" />
-              <span class="font-display text-[19px] sm:text-[25px] font-medium tracking-[-0.028em] text-ink leading-none truncate">
+              <span class="font-display text-[19px] sm:text-[24px] font-medium tracking-[-0.028em] text-ink leading-none truncate">
                 MellowBind
               </span>
             </a>
           </div>
-          <div data-role="header-actions" class="flex items-center gap-1.5 sm:gap-2.5 shrink-0"></div>
+          <div data-role="header-actions" class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            <a data-role="landing-nav" href="https://github.com/ARAVINDHANJEEVA/MellowBind" target="_blank" rel="noopener noreferrer" aria-label="GitHub repository" class="hidden md:flex h-9 w-9 items-center justify-center rounded-xl border border-rule/80 bg-surface/75 text-ink-soft transition-colors hover:border-forest/40 hover:text-ink">
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z" /></svg>
+            </a>
+          </div>
         </div>
       </header>
 
       <main class="relative z-0 flex-1 flex flex-col overflow-x-clip">
-        <section id="empty-dropzone" class="relative overflow-hidden flex-1 flex flex-col w-full transition-colors duration-200">
-          <div class="landing-backdrop" aria-hidden="true">
-            <div class="ambient-orb ambient-orb-sage"></div>
-            <div class="ambient-orb ambient-orb-clay"></div>
-            <div class="ambient-orb ambient-orb-ochre"></div>
-            <div class="sunbeam-wash"></div>
-            <div class="studio-grid-lines"></div>
-            <svg class="absolute inset-0 h-full w-full opacity-[0.18]" viewBox="0 0 1440 860" preserveAspectRatio="xMidYMid slice" fill="none">
-              <circle cx="1090" cy="400" r="310" stroke="#1F564A" stroke-width="1" stroke-dasharray="4 8" />
-              <circle cx="1090" cy="400" r="445" stroke="#C46042" stroke-width="0.9" opacity="0.7" />
-              <path d="M-40 690 C 260 560, 620 790, 980 650 C 1220 556, 1360 610, 1500 540" stroke="#595048" stroke-width="1" opacity="0.55" />
-              <g stroke="#595048" stroke-width="1" opacity="0.5">
-                <path d="M126 112v18M117 121h18" />
-                <path d="M1320 690v18M1311 699h18" />
-                <path d="M720 96v14M713 103h14" />
-              </g>
-            </svg>
-            <div class="paper-grain"></div>
-          </div>
+        <section id="empty-dropzone" class="relative flex-1 flex flex-col w-full transition-colors duration-200">
+          <!-- Hero viewport with seamless fading atmospheric backdrop -->
+          <div class="relative overflow-hidden">
+            <div class="landing-backdrop" aria-hidden="true">
+              <div class="ambient-orb ambient-orb-sage"></div>
+              <div class="ambient-orb ambient-orb-clay"></div>
+              <div class="ambient-orb ambient-orb-ochre"></div>
+              <div class="sunbeam-wash"></div>
+              <div class="studio-grid-lines"></div>
+              <svg class="absolute inset-0 h-full w-full opacity-[0.14] hidden sm:block" viewBox="0 0 1440 860" preserveAspectRatio="xMidYMid slice" fill="none">
+                <circle cx="1090" cy="390" r="300" stroke="#1F564A" stroke-width="1" stroke-dasharray="4 8" />
+                <circle cx="1090" cy="390" r="430" stroke="#C46042" stroke-width="0.9" opacity="0.7" />
+                <g stroke="#595048" stroke-width="1" opacity="0.45">
+                  <path d="M118 98v16M110 106h16" />
+                  <path d="M1326 660v16M1318 668h16" />
+                  <path d="M720 82v14M713 89h14" />
+                </g>
+              </svg>
+              <div class="paper-grain"></div>
+            </div>
 
-          <div class="relative z-10 flex flex-col w-full max-w-[1200px] mx-auto px-5 sm:px-10 py-6 sm:py-12 min-h-[calc(100svh-4rem)] justify-between">
-            <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center my-auto py-4">
-              <div class="lg:col-span-6 xl:col-span-6 flex flex-col items-start text-left">
-                <h1 class="font-display text-4xl sm:text-[52px] xl:text-[58px] font-medium tracking-[-0.025em] text-ink leading-[1.06]">
-                  A calm, private desk<br />for your PDFs.
-                </h1>
-
-                <p class="mt-5 text-[15px] sm:text-base text-ink-soft max-w-[29rem] leading-[1.65]">
-                  Merge, split, reorder, scrub metadata, and export sharp 2× PNGs directly in your browser. Nothing is uploaded, tracked, or stored outside your device.
-                </p>
-
-                <div
-                  id="landing-dropzone"
-                  role="button"
-                  tabindex="0"
-                  aria-label="Drop PDF, JPG, or PNG files here, or press Enter to choose files"
-                  class="mt-8 w-full max-w-[30rem] rounded-2xl border border-dashed border-[#C7B9A5] bg-surface p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[0_10px_30px_rgba(37,33,29,0.055),0_1px_3px_rgba(37,33,29,0.04)] transition-all duration-200 cursor-pointer hover:border-forest hover:shadow-[0_14px_34px_rgba(53,94,82,0.11)] focus-visible:outline-2 focus-visible:outline-forest focus-visible:outline-offset-2"
-                >
-                  <div class="flex items-center gap-3.5 min-w-0">
-                    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sage-wash text-forest border border-forest/15">
-                      <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M12 16V4" />
-                        <path d="m7 9 5-5 5 5" />
-                        <path d="M5 20h14" />
-                      </svg>
-                    </span>
-                    <div class="min-w-0">
-                      <div class="text-sm font-semibold text-ink">Drop PDF, JPG, or PNG</div>
-                      <div class="text-xs text-ink-soft mt-0.5">Multiple files supported</div>
-                    </div>
-                  </div>
-                  <span class="btn-press inline-flex h-10 shrink-0 items-center justify-center rounded-xl bg-forest px-5 text-[13px] font-semibold text-[#FCFBF7] shadow-[0_6px_16px_rgba(53,94,82,0.22)] hover:bg-forest-hover">
-                    Choose files
-                  </span>
-                </div>
-
-                <noscript>
-                  <p class="mt-4 rounded-xl border border-rule bg-surface px-4 py-2.5 text-xs font-medium text-ink-soft">
-                    Enable JavaScript to drop and process PDF files locally in your browser.
+            <div class="relative z-10 flex flex-col justify-between w-full max-w-[1200px] mx-auto px-4 sm:px-8 lg:px-10 pt-7 pb-8 sm:pt-10 sm:pb-10 lg:min-h-[calc(100svh-4rem)]">
+              <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center my-auto lg:py-2">
+                <!-- Left editorial hero -->
+                <div class="lg:col-span-6 flex flex-col items-start text-left">
+                  <p class="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.11em] text-forest">
+                    <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                      <path d="m9 12 2 2 4-4" />
+                    </svg>
+                    <span>Private · Local · Offline</span>
                   </p>
-                </noscript>
 
-                <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-soft font-mono">
-                  <span>No account</span>
-                  <span class="text-rule" aria-hidden="true">/</span>
-                  <span>No file limits</span>
-                  <span class="text-rule" aria-hidden="true">/</span>
-                  <span>Airplane-mode ready</span>
-                </div>
-              </div>
+                  <h1 class="mt-3 sm:mt-4 font-display text-[36px] sm:text-[50px] xl:text-[58px] font-medium tracking-[-0.03em] text-ink leading-[1.05]">
+                    A calm, private desk<br />
+                    for your <span class="text-forest">PDFs.</span>
+                  </h1>
 
-              <div class="hero-stage lg:col-span-6 xl:col-span-6 flex items-center justify-center" aria-hidden="true">
-                <div class="relative w-full max-w-[440px] aspect-[10/9] flex items-center justify-center rounded-[28px] border border-rule/75 bg-[#F7F2E8]/55 backdrop-blur-sm shadow-[inset_0_1px_0_rgba(255,255,255,0.72),0_22px_54px_rgba(37,33,29,0.07)] p-4 sm:p-6">
-                  <div class="hero-sheet hero-sheet-left absolute w-[52%] h-[70%] rounded-2xl border border-[#CBD9D3] bg-[#E8F0EC] shadow-[0_12px_28px_rgba(37,33,29,0.08)] -translate-x-8 sm:-translate-x-12 translate-y-2 -rotate-[5deg] p-4 sm:p-5 flex flex-col justify-between">
-                    <div class="flex items-center justify-between">
-                      <span class="font-mono text-[10px] font-semibold text-forest/70">#01</span>
-                      <span class="h-2 w-2 rounded-full bg-forest/55"></span>
-                    </div>
-                    <div class="space-y-2 opacity-60">
-                      <div class="h-2 w-3/4 rounded-full bg-forest/20"></div>
-                      <div class="h-1.5 w-full rounded-full bg-forest/15"></div>
-                      <div class="h-1.5 w-5/6 rounded-full bg-forest/15"></div>
-                      <div class="h-1.5 w-2/3 rounded-full bg-forest/15"></div>
-                    </div>
-                    <div class="h-16 rounded-xl bg-forest/10 border border-forest/10"></div>
-                  </div>
+                  <p class="mt-3.5 sm:mt-5 text-[15px] sm:text-[16px] text-ink-soft max-w-[29rem] leading-[1.6]">
+                    Merge, split, reorder, scrub metadata, and export sharp 2× PNGs directly in your browser. Nothing ever leaves your device.
+                  </p>
 
-                  <div class="hero-sheet hero-sheet-right absolute w-[52%] h-[70%] rounded-2xl border border-[#E4D1C7] bg-[#F6ECE6] shadow-[0_12px_28px_rgba(37,33,29,0.08)] translate-x-8 sm:translate-x-12 translate-y-3 rotate-[5deg] p-4 sm:p-5 flex flex-col justify-between">
-                    <div class="flex items-center justify-between">
-                      <span class="font-mono text-[10px] font-semibold text-copper/80">#03</span>
-                      <span class="h-2 w-2 rounded-full bg-copper/65"></span>
-                    </div>
-                    <div class="grid grid-cols-2 gap-2 opacity-75">
-                      <div class="h-14 rounded-lg bg-copper/15"></div>
-                      <div class="h-14 rounded-lg bg-copper/10"></div>
-                    </div>
-                    <div class="space-y-2 opacity-65">
-                      <div class="h-1.5 w-full rounded-full bg-copper/20"></div>
-                      <div class="h-1.5 w-4/5 rounded-full bg-copper/15"></div>
-                    </div>
-                  </div>
-
-                  <div class="hero-sheet hero-sheet-main relative z-10 w-[58%] h-[78%] rounded-2xl border border-rule bg-surface shadow-[0_22px_48px_rgba(37,33,29,0.12),0_2px_6px_rgba(37,33,29,0.05)] p-5 flex flex-col justify-between">
-                    <div class="flex items-center justify-between">
-                      <span class="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold text-ink-soft">
-                        <span class="h-2 w-2 rounded-full bg-forest"></span>
-                        folio.pdf
+                  <div
+                    id="landing-dropzone"
+                    role="button"
+                    tabindex="0"
+                    aria-label="Drop PDF, JPG, or PNG files here, or press Enter to choose files"
+                    class="landing-drop-card mt-6 sm:mt-7 w-full max-w-[30rem] rounded-2xl border border-dashed border-[#C2B39E] bg-surface/95 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4 shadow-[0_12px_32px_rgba(31,27,24,0.065),0_1px_3px_rgba(31,27,24,0.04)] cursor-pointer focus-visible:outline-2 focus-visible:outline-forest focus-visible:outline-offset-2"
+                  >
+                    <div class="flex items-center gap-3.5 min-w-0">
+                      <span class="drop-icon-wrap flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sage-wash text-forest border border-forest/15">
+                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M12 16V4" />
+                          <path d="m7 9 5-5 5 5" />
+                          <path d="M5 20h14" />
+                        </svg>
                       </span>
-                      <span class="rounded-md bg-desk px-1.5 py-0.5 font-mono text-[10px] font-semibold text-ink-soft">p.02</span>
+                      <div class="min-w-0">
+                        <div class="text-sm font-semibold text-ink">Drop PDF, JPG, or PNG</div>
+                        <div class="text-xs text-ink-soft mt-0.5">Multiple files · Instant preview</div>
+                      </div>
+                    </div>
+                    <span class="btn-press inline-flex h-11 sm:h-10 w-full sm:w-auto shrink-0 items-center justify-center rounded-xl bg-forest px-5 text-[13px] font-semibold text-[#FCFBF7] shadow-[0_6px_16px_rgba(31,86,74,0.22)] hover:bg-forest-hover">
+                      Choose files
+                    </span>
+                  </div>
+
+                  <noscript>
+                    <p class="mt-3 rounded-xl border border-rule bg-surface px-4 py-2.5 text-xs font-medium text-ink-soft">
+                      Enable JavaScript to drop and process PDF files locally in your browser.
+                    </p>
+                  </noscript>
+
+                  <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12px] font-medium text-ink-soft">
+                    <span class="inline-flex items-center gap-1.5 whitespace-nowrap">
+                      <svg class="h-3.5 w-3.5 text-forest" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+                      No account
+                    </span>
+                    <span class="inline-flex items-center gap-1.5 whitespace-nowrap">
+                      <svg class="h-3.5 w-3.5 text-forest" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+                      No watermarks
+                    </span>
+                    <span class="inline-flex items-center gap-1.5 whitespace-nowrap">
+                      <svg class="h-3.5 w-3.5 text-forest" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+                      Airplane-mode ready
+                    </span>
+                  </div>
+                </div>
+
+                <!-- Right layered folio sculpture (tablet & desktop only so mobile stays crisp and above-the-fold) -->
+                <div class="hero-stage hidden sm:flex lg:col-span-6 items-center justify-center" aria-hidden="true">
+                  <div class="hero-stage-float relative w-full max-w-[430px] aspect-[10/9] flex items-center justify-center rounded-[28px] border border-rule/75 bg-[#F8F3EA]/60 backdrop-blur-sm shadow-[inset_0_1px_0_rgba(255,255,255,0.8),0_26px_60px_rgba(31,27,24,0.075)] p-6">
+                    <div class="hero-sheet hero-sheet-left absolute w-[52%] h-[70%] rounded-2xl border border-[#CBD9D3] bg-[#E8F0EC] shadow-[0_12px_28px_rgba(31,27,24,0.08)] -translate-x-12 translate-y-2 -rotate-[5deg] p-5 flex flex-col justify-between">
+                      <div class="flex items-center justify-between">
+                        <span class="font-mono text-[10px] font-semibold text-forest/80">#01</span>
+                        <span class="h-2 w-2 rounded-full bg-forest/60"></span>
+                      </div>
+                      <div class="space-y-2 opacity-65">
+                        <div class="h-2 w-3/4 rounded-full bg-forest/20"></div>
+                        <div class="h-1.5 w-full rounded-full bg-forest/15"></div>
+                        <div class="h-1.5 w-5/6 rounded-full bg-forest/15"></div>
+                        <div class="h-1.5 w-2/3 rounded-full bg-forest/15"></div>
+                      </div>
+                      <div class="h-16 rounded-xl bg-forest/10 border border-forest/10"></div>
                     </div>
 
-                    <div class="space-y-3 my-auto">
-                      <div class="h-3 w-3/4 rounded-md bg-ink/12"></div>
-                      <div class="space-y-2">
-                        <div class="h-1.5 w-full rounded-full bg-rule/80"></div>
-                        <div class="h-1.5 w-[92%] rounded-full bg-rule/75"></div>
-                        <div class="h-1.5 w-[80%] rounded-full bg-rule/70"></div>
+                    <div class="hero-sheet hero-sheet-right absolute w-[52%] h-[70%] rounded-2xl border border-[#E4D1C7] bg-[#F6ECE6] shadow-[0_12px_28px_rgba(31,27,24,0.08)] translate-x-12 translate-y-3 rotate-[5deg] p-5 flex flex-col justify-between">
+                      <div class="flex items-center justify-between">
+                        <span class="font-mono text-[10px] font-semibold text-copper/85">#03</span>
+                        <span class="h-2 w-2 rounded-full bg-copper/70"></span>
                       </div>
-                      <div class="rounded-xl border border-rule/80 bg-[#F7F3EC] p-3 flex items-center gap-2.5">
-                        <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-sage-wash text-forest">
-                          <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                      <div class="grid grid-cols-2 gap-2 opacity-80">
+                        <div class="h-14 rounded-lg bg-copper/15"></div>
+                        <div class="h-14 rounded-lg bg-copper/10"></div>
+                      </div>
+                      <div class="space-y-2 opacity-65">
+                        <div class="h-1.5 w-full rounded-full bg-copper/20"></div>
+                        <div class="h-1.5 w-4/5 rounded-full bg-copper/15"></div>
+                      </div>
+                    </div>
+
+                    <div class="hero-sheet hero-sheet-main relative z-10 w-[58%] h-[78%] rounded-2xl border border-rule bg-surface shadow-[0_24px_52px_rgba(31,27,24,0.12),0_2px_6px_rgba(31,27,24,0.05)] p-5 flex flex-col justify-between">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold text-ink-soft whitespace-nowrap">
+                          <span class="h-2 w-2 rounded-full bg-forest shrink-0"></span>
+                          folio.pdf
                         </span>
-                        <div class="min-w-0">
-                          <div class="text-[10px] font-semibold text-ink leading-tight">Metadata scrubbed</div>
-                          <div class="font-mono text-[9px] text-ink-soft mt-0.5">1970-01-01 UTC</div>
+                        <span class="rounded-md bg-desk px-1.5 py-0.5 font-mono text-[10px] font-semibold text-ink-soft shrink-0">p.02</span>
+                      </div>
+
+                      <div class="space-y-3 my-auto py-2">
+                        <div class="h-3 w-3/4 rounded-md bg-ink/12"></div>
+                        <div class="space-y-2">
+                          <div class="h-1.5 w-full rounded-full bg-rule/80"></div>
+                          <div class="h-1.5 w-[92%] rounded-full bg-rule/75"></div>
+                          <div class="h-1.5 w-[80%] rounded-full bg-rule/70"></div>
+                        </div>
+                        <div class="rounded-xl border border-rule/80 bg-[#F7F3EC] p-2.5 flex items-center gap-2.5">
+                          <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-sage-wash text-forest">
+                            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                          </span>
+                          <div class="min-w-0">
+                            <div class="text-[10px] font-semibold text-ink leading-tight whitespace-nowrap">Metadata scrubbed</div>
+                            <div class="font-mono text-[9px] text-ink-soft mt-0.5 whitespace-nowrap">1970-01-01 UTC</div>
+                          </div>
                         </div>
                       </div>
-                    </div>
 
-                    <div class="flex items-center justify-between pt-2 border-t border-rule/70">
-                      <span class="font-mono text-[10px] text-ink-soft">Ready to bind</span>
-                      <span class="inline-flex h-5 w-5 items-center justify-center rounded-full bg-terracotta-wash text-copper">
-                        <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3" /><circle cx="6" cy="18" r="3" /><path d="M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12" /></svg>
-                      </span>
+                      <div class="flex items-center justify-between pt-2.5 border-t border-rule/70">
+                        <span class="font-mono text-[10px] text-ink-soft whitespace-nowrap">Ready to bind</span>
+                        <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-terracotta-wash text-copper">
+                          <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3" /><circle cx="6" cy="18" r="3" /><path d="M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12" /></svg>
+                        </span>
+                      </div>
                     </div>
                   </div>
                 </div>
               </div>
-            </div>
 
-            <div class="mt-8 pt-6 border-t border-rule/90 grid grid-cols-2 lg:grid-cols-4 gap-x-4 sm:gap-x-6 gap-y-4">
-              <a href="./merge-pdf/" class="group flex items-start gap-2.5 rounded-xl p-1 -m-1 transition-colors hover:bg-surface/55">
-                <span class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-sage-wash text-forest">
-                  <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10" /></svg>
-                </span>
-                <div>
-                  <h2 class="text-[13px] font-semibold text-ink group-hover:text-forest transition-colors">Organize &amp; Merge</h2>
-                  <p class="text-xs text-ink-soft mt-0.5 leading-snug">Drag pages or whole files and rotate cleanly.</p>
-                </div>
-              </a>
-              <a href="./split-pdf/" class="group flex items-start gap-2.5 rounded-xl p-1 -m-1 transition-colors hover:bg-surface/55">
-                <span class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-terracotta-wash text-copper">
-                  <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3" /><circle cx="6" cy="18" r="3" /><path d="M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12" /></svg>
-                </span>
-                <div>
-                  <h2 class="text-[13px] font-semibold text-ink group-hover:text-copper transition-colors">Visual Split</h2>
-                  <p class="text-xs text-ink-soft mt-0.5 leading-snug">Place scissor cuts between pages or enter exact ranges.</p>
-                </div>
-              </a>
-              <a href="./remove-pdf-metadata/" class="group flex items-start gap-2.5 rounded-xl p-1 -m-1 transition-colors hover:bg-surface/55">
-                <span class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#F5ECDF] text-[#9B6B2E]">
-                  <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" /><circle cx="12" cy="12" r="3" /></svg>
-                </span>
-                <div>
-                  <h2 class="text-[13px] font-semibold text-ink group-hover:text-[#7D531E] transition-colors">Metadata Scrubber</h2>
-                  <p class="text-xs text-ink-soft mt-0.5 leading-snug">Inspect hidden PDF info and clear it before export.</p>
-                </div>
-              </a>
-              <a href="./pdf-to-png/" class="group flex items-start gap-2.5 rounded-xl p-1 -m-1 transition-colors hover:bg-surface/55">
-                <span class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#E6ECEF] text-[#3B5C6E]">
-                  <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="3" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.5-3.5a2 2 0 0 0-2.8 0L6 21" /></svg>
-                </span>
-                <div>
-                  <h2 class="text-[13px] font-semibold text-ink group-hover:text-[#2B4654] transition-colors">Crisp 2× PNG ZIP</h2>
-                  <p class="text-xs text-ink-soft mt-0.5 leading-snug">Save single pages or bundle batches cleanly offline.</p>
-                </div>
-              </a>
+              <!-- Crisp 4-workflow capability rail (single source of links — no duplicate section below!) -->
+              <nav aria-label="PDF tools" class="mt-8 sm:mt-6 pt-6 border-t border-rule/70 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                <a href="./merge-pdf/" class="capability-tile group flex flex-col gap-2 rounded-2xl border border-rule/70 bg-surface/70 backdrop-blur-sm p-3.5 sm:p-4 hover:border-forest/45 hover:bg-surface">
+                  <div class="flex items-center justify-between">
+                    <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-sage-wash text-forest">
+                      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10" /></svg>
+                    </span>
+                    <span class="tile-arrow text-forest text-sm opacity-0 sm:opacity-45" aria-hidden="true">→</span>
+                  </div>
+                  <div>
+                    <h2 class="text-[13px] sm:text-sm font-semibold text-ink group-hover:text-forest transition-colors">Merge &amp; Reorder</h2>
+                    <p class="text-[12px] text-ink-soft mt-0.5 leading-snug">Combine PDFs &amp; images in order.</p>
+                  </div>
+                </a>
+
+                <a href="./split-pdf/" class="capability-tile group flex flex-col gap-2 rounded-2xl border border-rule/70 bg-surface/70 backdrop-blur-sm p-3.5 sm:p-4 hover:border-copper/45 hover:bg-surface">
+                  <div class="flex items-center justify-between">
+                    <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-terracotta-wash text-copper">
+                      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3" /><circle cx="6" cy="18" r="3" /><path d="M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12" /></svg>
+                    </span>
+                    <span class="tile-arrow text-copper text-sm opacity-0 sm:opacity-45" aria-hidden="true">→</span>
+                  </div>
+                  <div>
+                    <h2 class="text-[13px] sm:text-sm font-semibold text-ink group-hover:text-copper transition-colors">Visual Split</h2>
+                    <p class="text-[12px] text-ink-soft mt-0.5 leading-snug">Cut between pages or use ranges.</p>
+                  </div>
+                </a>
+
+                <a href="./remove-pdf-metadata/" class="capability-tile group flex flex-col gap-2 rounded-2xl border border-rule/70 bg-surface/70 backdrop-blur-sm p-3.5 sm:p-4 hover:border-[#9B6B2E]/45 hover:bg-surface">
+                  <div class="flex items-center justify-between">
+                    <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-[#F5ECDF] text-[#9B6B2E]">
+                      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" /><circle cx="12" cy="12" r="3" /></svg>
+                    </span>
+                    <span class="tile-arrow text-[#9B6B2E] text-sm opacity-0 sm:opacity-45" aria-hidden="true">→</span>
+                  </div>
+                  <div>
+                    <h2 class="text-[13px] sm:text-sm font-semibold text-ink group-hover:text-[#7D531E] transition-colors">Metadata Scrubber</h2>
+                    <p class="text-[12px] text-ink-soft mt-0.5 leading-snug">Inspect &amp; wipe hidden PDF info.</p>
+                  </div>
+                </a>
+
+                <a href="./pdf-to-png/" class="capability-tile group flex flex-col gap-2 rounded-2xl border border-rule/70 bg-surface/70 backdrop-blur-sm p-3.5 sm:p-4 hover:border-[#3B5C6E]/45 hover:bg-surface">
+                  <div class="flex items-center justify-between">
+                    <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-[#E6ECEF] text-[#3B5C6E]">
+                      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="3" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.5-3.5a2 2 0 0 0-2.8 0L6 21" /></svg>
+                    </span>
+                    <span class="tile-arrow text-[#3B5C6E] text-sm opacity-0 sm:opacity-45" aria-hidden="true">→</span>
+                  </div>
+                  <div>
+                    <h2 class="text-[13px] sm:text-sm font-semibold text-ink group-hover:text-[#2B4654] transition-colors">2× PNG Export</h2>
+                    <p class="text-[12px] text-ink-soft mt-0.5 leading-snug">Single images or a clean ZIP.</p>
+                  </div>
+                </a>
+              </nav>
             </div>
           </div>
 
-          <div class="relative z-10 border-t border-rule/80 bg-[#F6F1E7]/72 backdrop-blur-sm">
-            <div class="w-full max-w-[1200px] mx-auto px-5 sm:px-10 py-14 sm:py-16 space-y-14">
+          <!-- Seamless lower editorial band (non-repetitive, scannable, compact on mobile) -->
+          <div class="landing-lower relative z-10">
+            <div class="w-full max-w-[1200px] mx-auto px-4 sm:px-8 lg:px-10 pt-10 pb-12 sm:pt-14 sm:pb-16 space-y-12 sm:space-y-16">
+              <!-- Privacy architecture split -->
               <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
                 <div class="lg:col-span-5">
                   <p class="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-forest">Why local-first</p>
-                  <h2 class="mt-2 font-display text-3xl sm:text-[34px] font-medium text-ink leading-[1.14]">
+                  <h2 class="mt-2 font-display text-[28px] sm:text-[34px] font-medium text-ink leading-[1.14]">
                     Private PDF editing without cloud uploads.
                   </h2>
-                </div>
-                <div class="lg:col-span-7 space-y-4 text-[15px] text-ink-soft leading-[1.7]">
-                  <p>
-                    Most online PDF tools ask you to upload tax forms, contracts, IDs, or research drafts to a remote server. MellowBind runs the entire workflow inside your browser tab using <code class="font-mono text-[13px] text-ink bg-desk px-1.5 py-0.5 rounded">pdfjs-dist</code>, <code class="font-mono text-[13px] text-ink bg-desk px-1.5 py-0.5 rounded">pdf-lib</code>, and <code class="font-mono text-[13px] text-ink bg-desk px-1.5 py-0.5 rounded">fflate</code> — no account, no watermark, and no backend.
-                  </p>
-                  <p>
-                    Every production build enforces a strict Content Security Policy with <code class="font-mono text-[13px] text-ink bg-desk px-1.5 py-0.5 rounded">connect-src 'none'</code>, so the page cannot transmit your documents anywhere. Install it as an offline PWA and organize, merge, split, rotate, inspect metadata, or export 2× PNG archives even without an internet connection.
+                  <p class="mt-3.5 text-[14.5px] sm:text-[15px] text-ink-soft leading-[1.68]">
+                    Built with <code class="font-mono text-[12.5px] text-ink bg-surface border border-rule/75 px-1.5 py-0.5 rounded whitespace-nowrap">pdfjs-dist</code>, <code class="font-mono text-[12.5px] text-ink bg-surface border border-rule/75 px-1.5 py-0.5 rounded whitespace-nowrap">pdf-lib</code>, and <code class="font-mono text-[12.5px] text-ink bg-surface border border-rule/75 px-1.5 py-0.5 rounded whitespace-nowrap">fflate</code> — everything runs right inside your browser tab, so contracts, forms, and IDs stay strictly on your device.
                   </p>
                 </div>
-              </div>
 
-              <div>
-                <h2 class="font-display text-2xl sm:text-[28px] font-medium text-ink">Dedicated PDF workflows</h2>
-                <div class="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                  <a href="./merge-pdf/" class="rounded-2xl border border-rule/85 bg-surface/90 p-5 shadow-[0_6px_18px_rgba(37,33,29,0.04)] transition-all hover:border-forest hover:-translate-y-0.5">
-                    <h3 class="text-sm font-semibold text-ink">Merge PDF Offline</h3>
-                    <p class="mt-1.5 text-xs text-ink-soft leading-relaxed">Combine multiple PDFs, JPGs, and PNGs, reorder files, and trim page ranges before binding.</p>
-                  </a>
-                  <a href="./split-pdf/" class="rounded-2xl border border-rule/85 bg-surface/90 p-5 shadow-[0_6px_18px_rgba(37,33,29,0.04)] transition-all hover:border-copper hover:-translate-y-0.5">
-                    <h3 class="text-sm font-semibold text-ink">Split PDF Privately</h3>
-                    <p class="mt-1.5 text-xs text-ink-soft leading-relaxed">Click scissor cuts between pages, use quick presets, or apply ranges and download a ZIP.</p>
-                  </a>
-                  <a href="./remove-pdf-metadata/" class="rounded-2xl border border-rule/85 bg-surface/90 p-5 shadow-[0_6px_18px_rgba(37,33,29,0.04)] transition-all hover:border-[#9B6B2E] hover:-translate-y-0.5">
-                    <h3 class="text-sm font-semibold text-ink">Remove PDF Metadata</h3>
-                    <p class="mt-1.5 text-xs text-ink-soft leading-relaxed">Inspect embedded Title, Author, Creator, and dates, then wipe them clean on export.</p>
-                  </a>
-                  <a href="./pdf-to-png/" class="rounded-2xl border border-rule/85 bg-surface/90 p-5 shadow-[0_6px_18px_rgba(37,33,29,0.04)] transition-all hover:border-[#3B5C6E] hover:-translate-y-0.5">
-                    <h3 class="text-sm font-semibold text-ink">Convert PDF to PNG</h3>
-                    <p class="mt-1.5 text-xs text-ink-soft leading-relaxed">Render sharp 2× PNGs of single pages or export full batches as a single ZIP archive.</p>
-                  </a>
-                </div>
-              </div>
-
-              <div>
-                <h2 class="font-display text-2xl sm:text-[28px] font-medium text-ink">Frequently asked questions</h2>
-                <div class="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div class="rounded-2xl border border-rule/80 bg-surface/85 p-5">
-                    <h3 class="text-sm font-semibold text-ink">Are my PDF files uploaded to a server?</h3>
-                    <p class="mt-1.5 text-[13px] text-ink-soft leading-relaxed">
-                      No. MellowBind processes every PDF, JPG, and PNG completely inside your browser using local JavaScript and a bundled PDF.js worker. Its production Content Security Policy enforces <code class="font-mono text-xs text-ink">connect-src 'none'</code>, preventing outbound network requests.
+                <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-3.5 sm:gap-4">
+                  <div class="rounded-2xl border border-rule/80 bg-surface/85 p-5 shadow-[0_6px_18px_rgba(31,27,24,0.035)]">
+                    <span class="font-mono text-[11px] font-semibold text-forest">01</span>
+                    <h3 class="mt-2 text-sm font-semibold text-ink">Zero outbound traffic</h3>
+                    <p class="mt-1.5 text-[12.5px] text-ink-soft leading-relaxed">
+                      Strict CSP enforces <code class="font-mono text-[11.5px] text-ink bg-desk px-1 py-0.5 rounded whitespace-nowrap">connect-src 'none'</code> in production builds.
                     </p>
                   </div>
-                  <div class="rounded-2xl border border-rule/80 bg-surface/85 p-5">
-                    <h3 class="text-sm font-semibold text-ink">Can I merge and split PDFs offline?</h3>
-                    <p class="mt-1.5 text-[13px] text-ink-soft leading-relaxed">
+                  <div class="rounded-2xl border border-rule/80 bg-surface/85 p-5 shadow-[0_6px_18px_rgba(31,27,24,0.035)]">
+                    <span class="font-mono text-[11px] font-semibold text-copper">02</span>
+                    <h3 class="mt-2 text-sm font-semibold text-ink">Works offline</h3>
+                    <p class="mt-1.5 text-[12.5px] text-ink-soft leading-relaxed">
+                      Install as a PWA once and edit PDFs cleanly even in airplane mode.
+                    </p>
+                  </div>
+                  <div class="rounded-2xl border border-rule/80 bg-surface/85 p-5 shadow-[0_6px_18px_rgba(31,27,24,0.035)]">
+                    <span class="font-mono text-[11px] font-semibold text-[#9B6B2E]">03</span>
+                    <h3 class="mt-2 text-sm font-semibold text-ink">Free &amp; unlimited</h3>
+                    <p class="mt-1.5 text-[12.5px] text-ink-soft leading-relaxed">
+                      No account, no watermark, and no server upload limits. Open source.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Compact accessible FAQ accordion (zero JS needed, keeps mobile short & tidy) -->
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-12 items-start">
+                <div class="lg:col-span-4">
+                  <p class="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-forest">FAQ</p>
+                  <h2 class="mt-2 font-display text-[26px] sm:text-[30px] font-medium text-ink leading-[1.15]">
+                    Common questions
+                  </h2>
+                  <p class="mt-2 text-sm text-ink-soft leading-relaxed">
+                    Quick answers about privacy, offline use, and file limits.
+                  </p>
+                </div>
+
+                <div class="lg:col-span-8 space-y-2.5">
+                  <details class="faq-item rounded-2xl border border-rule/80 bg-surface/75" open>
+                    <summary class="flex items-center justify-between gap-4 px-5 py-4 cursor-pointer select-none min-h-[52px]">
+                      <span class="text-[14px] font-semibold text-ink">Are my PDF files uploaded to a server?</span>
+                      <svg class="faq-chevron h-4 w-4 shrink-0 text-ink-soft" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+                    </summary>
+                    <div class="px-5 pb-4 text-[13.5px] text-ink-soft leading-relaxed">
+                      No. MellowBind processes every PDF, JPG, and PNG completely inside your browser using local JavaScript and a bundled PDF.js worker. Its production Content Security Policy enforces <code class="font-mono text-xs text-ink bg-desk px-1 py-0.5 rounded whitespace-nowrap">connect-src 'none'</code>, preventing outbound network requests.
+                    </div>
+                  </details>
+
+                  <details class="faq-item rounded-2xl border border-rule/80 bg-surface/75">
+                    <summary class="flex items-center justify-between gap-4 px-5 py-4 cursor-pointer select-none min-h-[52px]">
+                      <span class="text-[14px] font-semibold text-ink">Can I merge and split PDFs offline?</span>
+                      <svg class="faq-chevron h-4 w-4 shrink-0 text-ink-soft" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+                    </summary>
+                    <div class="px-5 pb-4 text-[13.5px] text-ink-soft leading-relaxed">
                       Yes. MellowBind is an installable Progressive Web App (PWA) that caches its app shell, fonts, and PDF engine locally so you can organize, merge, split, and export PDFs in airplane mode.
-                    </p>
-                  </div>
-                  <div class="rounded-2xl border border-rule/80 bg-surface/85 p-5">
-                    <h3 class="text-sm font-semibold text-ink">How do I remove hidden metadata from a PDF?</h3>
-                    <p class="mt-1.5 text-[13px] text-ink-soft leading-relaxed">
+                    </div>
+                  </details>
+
+                  <details class="faq-item rounded-2xl border border-rule/80 bg-surface/75">
+                    <summary class="flex items-center justify-between gap-4 px-5 py-4 cursor-pointer select-none min-h-[52px]">
+                      <span class="text-[14px] font-semibold text-ink">How do I remove hidden metadata from a PDF?</span>
+                      <svg class="faq-chevron h-4 w-4 shrink-0 text-ink-soft" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+                    </summary>
+                    <div class="px-5 pb-4 text-[13.5px] text-ink-soft leading-relaxed">
                       Drop a PDF onto MellowBind, open the Metadata button in the top bar to inspect Title, Author, Subject, Keywords, Creator, Producer, and timestamps, keep Scrub on export enabled, and download the cleaned PDF.
-                    </p>
-                  </div>
-                  <div class="rounded-2xl border border-rule/80 bg-surface/85 p-5">
-                    <h3 class="text-sm font-semibold text-ink">Is MellowBind free and are there file limits?</h3>
-                    <p class="mt-1.5 text-[13px] text-ink-soft leading-relaxed">
+                    </div>
+                  </details>
+
+                  <details class="faq-item rounded-2xl border border-rule/80 bg-surface/75">
+                    <summary class="flex items-center justify-between gap-4 px-5 py-4 cursor-pointer select-none min-h-[52px]">
+                      <span class="text-[14px] font-semibold text-ink">Is MellowBind free and are there file limits?</span>
+                      <svg class="faq-chevron h-4 w-4 shrink-0 text-ink-soft" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+                    </summary>
+                    <div class="px-5 pb-4 text-[13.5px] text-ink-soft leading-relaxed">
                       MellowBind is free and open source with no account, no watermark, and no server upload limits. File sizes are only bounded by your own device memory.
-                    </p>
-                  </div>
+                    </div>
+                  </details>
                 </div>
               </div>
 
-              <footer class="pt-6 border-t border-rule/85 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs text-ink-soft">
-                <p>
-                  <span class="font-semibold text-ink">MellowBind</span> — 100% local, offline-capable PDF workbench. Zero uploads, zero telemetry.
+              <!-- Minimal footer (no duplicated links) -->
+              <footer class="pt-6 border-t border-rule/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-ink-soft">
+                <p class="flex items-center gap-2">
+                  <img src="./icon.svg" alt="" class="h-5 w-5 rounded-md shrink-0" width="20" height="20" />
+                  <span><span class="font-semibold text-ink">MellowBind</span> — Client-side, offline-capable PDF workbench.</span>
                 </p>
-                <nav aria-label="Footer navigation" class="flex flex-wrap items-center gap-x-4 gap-y-2">
-                  <a href="./merge-pdf/" class="hover:text-forest transition-colors">Merge PDF</a>
-                  <a href="./split-pdf/" class="hover:text-forest transition-colors">Split PDF</a>
-                  <a href="./remove-pdf-metadata/" class="hover:text-forest transition-colors">Scrub Metadata</a>
-                  <a href="./pdf-to-png/" class="hover:text-forest transition-colors">PDF to PNG</a>
-                  <a href="https://github.com/ARAVINDHANJEEVA/MellowBind" target="_blank" rel="noopener noreferrer" class="hover:text-forest transition-colors">GitHub</a>
-                </nav>
+                <p class="font-mono text-[11px] text-ink-soft">Zero uploads · Zero telemetry</p>
               </footer>
             </div>
           </div>

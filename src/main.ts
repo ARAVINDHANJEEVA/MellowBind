@@ -354,11 +354,11 @@ if (existingHeaderActions) {
     const brandLink = headerInner.querySelector('a');
     if (brandLink) {
       brandLink.className =
-        'flex items-center gap-1.5 sm:gap-2.5 min-w-0 rounded-lg focus-visible:outline-2 focus-visible:outline-forest';
+        'inline-flex min-h-[40px] items-center gap-1.5 sm:gap-2.5 min-w-0 rounded-lg focus-visible:outline-2 focus-visible:outline-forest';
       const brandLabel = brandLink.querySelector('span');
       if (brandLabel) {
         brandLabel.className =
-          'font-display text-[17px] sm:text-[25px] font-medium tracking-[-0.028em] text-ink leading-none truncate';
+          'font-display text-[17px] sm:text-[24px] font-medium tracking-[-0.028em] text-ink leading-none truncate';
       }
     }
   }
@@ -462,6 +462,11 @@ mountGlobalDropOverlay(
 
 function syncHeaderControls(): void {
   const hasItems = store.items.length > 0;
+  const landingNav = header.querySelector<HTMLElement>('[data-role="landing-nav"]');
+  if (landingNav) {
+    landingNav.classList.add('hidden');
+    landingNav.classList.toggle('md:flex', !hasItems);
+  }
   // Hide Export completely on the landing page (no dimmed button).
   headerExportBtn.classList.toggle('hidden', !hasItems);
   headerExportBtn.classList.toggle('inline-flex', hasItems);
