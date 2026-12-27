@@ -13,6 +13,8 @@ const PRODUCTION_CSP = [
   "connect-src 'none'",
   "object-src 'none'",
   "base-uri 'self'",
+  "form-action 'none'",
+  "manifest-src 'self'",
 ].join('; ') + ';';
 
 function productionCspPlugin(): Plugin {
@@ -55,6 +57,7 @@ export default defineConfig({
   base: './',
   build: {
     target: 'es2022',
+    sourcemap: false,
     chunkSizeWarningLimit: 600,
     rollupOptions: {
       input: {

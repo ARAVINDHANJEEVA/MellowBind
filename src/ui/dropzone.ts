@@ -52,11 +52,13 @@ export function bindEmptyDropzone(
     }
   });
   wrapper.addEventListener('drop', (e) => {
+    const dropped = e.dataTransfer?.files ? Array.from(e.dataTransfer.files) : [];
+    if (!hasDraggedFiles(e) && dropped.length === 0) return;
     e.preventDefault();
     e.stopPropagation();
     setDragActive(false);
-    if (e.dataTransfer?.files && e.dataTransfer.files.length > 0) {
-      callbacks.onFiles(e.dataTransfer.files);
+    if (dropped.length > 0) {
+      callbacks.onFiles(dropped);
     }
   });
   window.addEventListener('dragend', () => setDragActive(false));
@@ -260,7 +262,7 @@ export function createEmptyDropzone(callbacks: DropzoneCallbacks): HTMLElement {
 
 export function mountGlobalDropOverlay(
   isWorkspaceActive: () => boolean,
-  onFiles: (files: FileList) => void,
+  onFiles: (files: FileList | File[]) => void,
 ): HTMLElement {
   const overlay = document.createElement('div');
   overlay.id = 'drop-overlay';
@@ -317,15 +319,18 @@ export function mountGlobalDropOverlay(
   window.addEventListener('drop', (e) => {
     if (!hasDraggedFiles(e)) return;
     e.preventDefault();
-    const files = e.dataTransfer?.files;
+    const dropped = e.dataTransfer?.files ? Array.from(e.dataTransfer.files) : [];
     hide();
-    if (files && files.length > 0) {
-      onFiles(files);
+    if (dropped.length > 0) {
+      onFiles(dropped);
     }
   });
 
   window.addEventListener('dragend', hide);
   window.addEventListener('blur', hide);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) hide();
+  });
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') hide();
   });

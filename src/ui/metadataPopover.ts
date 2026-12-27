@@ -1,6 +1,13 @@
 import { store } from '../state/store';
 import { escapeHtml, getPopulatedMetadataFields } from '../utils/format';
 
+const MAX_DISPLAY_TEXT_LEN = 600;
+const MAX_TITLE_ATTR_LEN = 200;
+
+function truncateForDisplay(value: string, maxLen = MAX_DISPLAY_TEXT_LEN): string {
+  return value.length > maxLen ? `${value.slice(0, maxLen)}…` : value;
+}
+
 export class MetadataPopover {
   readonly element: HTMLDivElement;
   private triggerBtn: HTMLButtonElement;
@@ -83,6 +90,10 @@ export class MetadataPopover {
     this.scrubInput.checked = store.options.scrubMetadata;
     this.scrubInput.className = 'page-checkbox';
     this.scrubInput.addEventListener('change', () => {
+      if (store.exportBusy) {
+        this.scrubInput.checked = store.options.scrubMetadata;
+        return;
+      }
       store.setOptions({ scrubMetadata: this.scrubInput.checked });
     });
 
@@ -104,10 +115,10 @@ export class MetadataPopover {
     header.append(titleGroup, rightControls);
 
     this.noteEl = document.createElement('p');
-    this.noteEl.className = 'border-b border-rule/80 px-3.5 sm:px-4 py-2 text-[11px] font-medium leading-snug';
+    this.noteEl.className = 'shrink-0 border-b border-rule/80 px-3.5 sm:px-4 py-2 text-[11px] font-medium leading-snug break-words';
 
     this.bodyEl = document.createElement('div');
-    this.bodyEl.className = 'overflow-y-auto overscroll-contain px-3.5 sm:px-4 py-3 space-y-3 text-xs';
+    this.bodyEl.className = 'min-h-0 flex-1 overflow-y-auto overscroll-contain px-3.5 sm:px-4 py-3 space-y-3 text-xs';
 
     this.popoverEl.append(header, this.noteEl, this.bodyEl);
     this.element.append(this.triggerBtn, this.popoverEl);
@@ -138,9 +149,9 @@ export class MetadataPopover {
     // <header> uses backdrop-filter, so fixed children are positioned relative to the header box.
     const headerEl = this.element.closest('header');
     const headerRect = headerEl?.getBoundingClientRect();
-    const topPx = headerRect ? Math.ceil(headerRect.height) + 8 : 72;
+    const topPx = Math.max(8, headerRect ? Math.ceil(headerRect.height) + 8 : 72);
     const viewportH = window.visualViewport?.height ?? window.innerHeight;
-    const bottomEdge = headerRect ? headerRect.bottom : topPx;
+    const bottomEdge = headerRect ? Math.max(0, headerRect.bottom) : topPx;
     const available = Math.max(180, Math.floor(viewportH - bottomEdge - 16));
 
     const capped = Math.min(448, available);
@@ -181,6 +192,7 @@ export class MetadataPopover {
     }
 
     this.scrubInput.checked = store.options.scrubMetadata;
+    this.scrubInput.disabled = store.exportBusy;
     this.updateBadge();
     if (this.openState) {
       this.renderBody();
@@ -212,12 +224,12 @@ export class MetadataPopover {
     const scrubOn = store.options.scrubMetadata;
     if (scrubOn) {
       this.noteEl.className =
-        'border-b border-rule/80 bg-sage-wash px-3.5 sm:px-4 py-2 text-[11px] font-semibold leading-snug text-forest';
+        'shrink-0 border-b border-rule/80 bg-sage-wash px-3.5 sm:px-4 py-2 text-[11px] font-semibold leading-snug text-forest break-words';
       this.noteEl.textContent =
         'Scrubbing is ON — these properties will be stripped and dates reset to 1970-01-01 UTC on PDF export.';
     } else {
       this.noteEl.className =
-        'border-b border-rule/80 bg-terracotta-wash px-3.5 sm:px-4 py-2 text-[11px] font-semibold leading-snug text-[#8D2F1A]';
+        'shrink-0 border-b border-rule/80 bg-terracotta-wash px-3.5 sm:px-4 py-2 text-[11px] font-semibold leading-snug text-[#8D2F1A] break-words';
       this.noteEl.textContent =
         'Scrubbing is OFF — original metadata may remain in exported PDFs.';
     }
@@ -230,10 +242,10 @@ export class MetadataPopover {
     }
 
     const sections = pdfs.map((pdf) => {
-      const safeName = escapeHtml(pdf.name);
+      const safeName = escapeHtml(truncateForDisplay(pdf.name, MAX_TITLE_ATTR_LEN));
       if (!pdf.metadataLoaded) {
         return `
-          <div class="rounded-xl border border-rule bg-[#F7F3EC] p-3">
+          <div class="rounded-xl border border-rule bg-[#F7F3EC] p-3 min-w-0">
             <div class="font-bold text-ink truncate" title="${safeName}">${safeName}</div>
             <p class="mt-1 text-ink-soft">Inspecting metadata…</p>
           </div>
@@ -241,10 +253,11 @@ export class MetadataPopover {
       }
 
       if (pdf.metadata?.unreadableReason) {
+        const safeReason = escapeHtml(truncateForDisplay(pdf.metadata.unreadableReason));
         return `
-          <div class="rounded-xl border border-terracotta/40 bg-terracotta-wash p-3">
+          <div class="rounded-xl border border-terracotta/40 bg-terracotta-wash p-3 min-w-0">
             <div class="font-bold text-ink truncate" title="${safeName}">${safeName}</div>
-            <p class="mt-1 font-medium text-terracotta">${escapeHtml(pdf.metadata.unreadableReason)}</p>
+            <p class="mt-1 font-medium text-terracotta break-words [overflow-wrap:anywhere]">${safeReason}</p>
           </div>
         `;
       }
@@ -252,7 +265,7 @@ export class MetadataPopover {
       const fields = getPopulatedMetadataFields(pdf.metadata);
       if (fields.length === 0) {
         return `
-          <div class="rounded-xl border border-rule bg-[#F7F3EC] p-3">
+          <div class="rounded-xl border border-rule bg-[#F7F3EC] p-3 min-w-0">
             <div class="font-bold text-ink truncate" title="${safeName}">${safeName}</div>
             <p class="mt-1 text-ink-soft">No populated metadata fields detected.</p>
           </div>
@@ -260,20 +273,22 @@ export class MetadataPopover {
       }
 
       const rows = fields
-        .map(
-          (field) => `
-            <div class="grid grid-cols-[5.5rem_1fr] sm:grid-cols-[6.75rem_1fr] gap-2 py-1.5 border-t border-rule/60 first:border-t-0">
-              <dt class="text-ink-soft font-semibold">${escapeHtml(field.label)}</dt>
-              <dd class="min-w-0 text-ink font-mono text-[11px] break-words [overflow-wrap:anywhere] ${scrubOn ? 'line-through decoration-copper decoration-2' : ''}">${escapeHtml(field.value)}</dd>
+        .map((field) => {
+          const safeLabel = escapeHtml(truncateForDisplay(field.label, 80));
+          const safeValue = escapeHtml(truncateForDisplay(field.value));
+          return `
+            <div class="grid min-w-0 grid-cols-[5.5rem_1fr] sm:grid-cols-[6.75rem_1fr] gap-2 py-1.5 border-t border-rule/60 first:border-t-0">
+              <dt class="min-w-0 text-ink-soft font-semibold break-words [overflow-wrap:anywhere]">${safeLabel}</dt>
+              <dd class="min-w-0 text-ink font-mono text-[11px] break-words [overflow-wrap:anywhere] ${scrubOn ? 'line-through decoration-copper decoration-2' : ''}">${safeValue}</dd>
             </div>
-          `,
-        )
+          `;
+        })
         .join('');
 
       return `
-        <div class="rounded-xl border border-rule bg-[#F7F3EC] p-3">
-          <div class="flex items-center justify-between gap-2 mb-1.5">
-            <span class="font-bold text-ink truncate" title="${safeName}">${safeName}</span>
+        <div class="rounded-xl border border-rule bg-[#F7F3EC] p-3 min-w-0">
+          <div class="flex min-w-0 items-center justify-between gap-2 mb-1.5">
+            <span class="min-w-0 font-bold text-ink truncate" title="${safeName}">${safeName}</span>
             <span class="shrink-0 rounded-full bg-forest px-2 py-0.5 font-mono text-[10px] font-bold text-[#FCFBF7]">${fields.length} ${fields.length === 1 ? 'field' : 'fields'}</span>
           </div>
           <dl>${rows}</dl>

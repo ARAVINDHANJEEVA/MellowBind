@@ -30,6 +30,21 @@
     scroll-behavior: smooth;
   }
 
+  /* Disable smooth scroll during active SortableJS drags so edge auto-scroll ticks smoothly. */
+  html.is-sorting {
+    scroll-behavior: auto !important;
+  }
+
+  html.is-sorting body {
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html.is-sorting body,
+  html.is-sorting body * {
+    cursor: grabbing !important;
+  }
+
   html,
   body {
     background-color: var(--color-desk);
@@ -267,6 +282,7 @@
 
 /* Dedicated drag handle for smooth touch reordering without hijacking vertical scroll */
 .drag-handle {
+  position: relative;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
@@ -275,8 +291,19 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+.drag-handle::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 0.75rem;
+}
+
 .drag-handle:active {
   cursor: grabbing;
+  background-color: var(--color-sage-wash);
+  border-color: var(--color-forest);
+  color: var(--color-forest);
+  scale: 0.94;
 }
 
 /* Mobile vs desktop card actions */
@@ -303,6 +330,10 @@
     border-color: transparent;
     background-color: transparent;
     opacity: 0.45;
+  }
+
+  .drag-handle::after {
+    content: none;
   }
 
   .page-card:hover .drag-handle,
@@ -341,10 +372,23 @@
     background-color: rgba(241, 236, 227, 0.75);
     opacity: 1;
   }
+
+  .drag-handle::after {
+    content: "";
+    position: absolute;
+    inset: -6px;
+    border-radius: 0.75rem;
+  }
 }
 
 .mobile-selection-bar {
   bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+@media (max-width: 767px) {
+  html.has-mobile-selection-bar #toast-root {
+    bottom: calc(max(0.75rem, env(safe-area-inset-bottom)) + 4.75rem);
+  }
 }
 
 .page-card.card-enter {
@@ -438,24 +482,69 @@
 }
 
 /* SortableJS drag feedback */
-.card-ghost {
-  opacity: 0.38;
-  transform: scale(0.96);
-  border: 1.5px dashed var(--color-forest) !important;
-  background-color: var(--color-sage-wash) !important;
-  box-shadow: none !important;
-}
-
-.card-chosen {
+.card-chosen:not(.card-ghost):not(.card-fallback) {
   box-shadow:
     0 18px 36px rgba(37, 33, 29, 0.16),
     0 0 0 2px var(--color-forest) !important;
 }
 
+.card-ghost {
+  opacity: 0.36;
+  scale: 0.96;
+  border: 1.5px dashed var(--color-forest) !important;
+  background-color: var(--color-sage-wash) !important;
+  box-shadow: none !important;
+}
+
 .card-drag {
   opacity: 0.96;
-  transform: rotate(1.5deg) scale(1.02);
+  rotate: 1.2deg;
+  scale: 1.02;
+  will-change: transform;
   cursor: grabbing !important;
+  box-shadow:
+    0 20px 42px rgba(31, 27, 24, 0.22),
+    0 0 0 2px var(--color-forest) !important;
+  transition: box-shadow 140ms ease, opacity 120ms ease, border-color 120ms ease !important;
+}
+
+/* Fallback clone appended to body during touch/mobile forceFallback drags.
+   Never override transform (SortableJS moves it via inline translate3d) and
+   disable transform transitions so tracking stays locked to the finger. */
+.card-fallback {
+  opacity: 0.96 !important;
+  pointer-events: none !important;
+  z-index: 60 !important;
+  margin: 0 !important;
+  max-width: none !important;
+  box-sizing: border-box !important;
+  will-change: transform;
+  rotate: 1.2deg;
+  scale: 1.03;
+  border-color: var(--color-forest) !important;
+  box-shadow:
+    0 22px 48px rgba(31, 27, 24, 0.24),
+    0 0 0 2px var(--color-forest) !important;
+  transition: box-shadow 140ms ease, opacity 120ms ease, border-color 120ms ease !important;
+}
+
+.page-card.card-moved {
+  animation: card-moved-pulse 650ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes card-moved-pulse {
+  0% {
+    outline: 2.5px solid var(--color-forest);
+    outline-offset: 2px;
+  }
+  45% {
+    outline: 2.5px solid color-mix(in srgb, var(--color-forest) 55%, transparent);
+    outline-offset: 5px;
+  }
+  100% {
+    outline: 2.5px solid transparent;
+    outline-offset: 8px;
+  }
 }
 
 /* Calm editorial studio preview cards on the landing page */
@@ -813,6 +902,12 @@
 
 /* Respect reduced motion preferences */
 @media (prefers-reduced-motion: reduce) {
+  .card-drag,
+  .card-fallback {
+    rotate: 0deg;
+    scale: 1;
+  }
+
   *,
   *::before,
   *::after {

@@ -1,6 +1,21 @@
+import { stripUnsafeText } from './format';
+
+const REVOKE_DELAY_MS = 10_000;
+
+function revokeSafely(url: string): void {
+  try {
+    URL.revokeObjectURL(url);
+  } catch {
+    // URL may already have been revoked during page teardown.
+  }
+}
+
 export function triggerDownload(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
-  const safeName = filename.replace(/[\r\n\0]+/g, '').trim() || 'download';
+  const safeName =
+    stripUnsafeText(filename)
+      .replace(/[\r\n\t/\\]+/g, '')
+      .replace(/^[.\s]+|[.\s]+$/g, '') || 'download';
   let link: HTMLAnchorElement | null = null;
   let clicked = false;
 
@@ -16,12 +31,12 @@ export function triggerDownload(blob: Blob, filename: string): void {
   } finally {
     link?.remove();
     if (clicked) {
-      // Defer slightly so browsers finish starting the download stream before revocation.
+      // Defer revocation so Safari/iOS and mobile browsers finish the download handoff cleanly.
       window.setTimeout(() => {
-        URL.revokeObjectURL(url);
-      }, 1000);
+        revokeSafely(url);
+      }, REVOKE_DELAY_MS);
     } else {
-      URL.revokeObjectURL(url);
+      revokeSafely(url);
     }
   }
 }

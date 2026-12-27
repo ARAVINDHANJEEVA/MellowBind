@@ -1,7 +1,6 @@
 import Sortable from 'sortablejs';
 import { store } from '../state/store';
 import { SOURCE_ACCENTS, type PageItem, type SourceFile, type WorkspaceMode } from '../types';
-import { escapeHtml } from '../utils/format';
 import { MergeView } from './mergeView';
 import { GRID_THUMBNAIL_SCALE, SINGLE_VIEW_SCALE, ThumbnailRenderer } from './thumbnails';
 import { showToast } from './toast';
@@ -87,13 +86,77 @@ export class PageGrid {
   private lastRotationMap = new Map<string, number>();
   private thumbnails = new ThumbnailRenderer();
   private sortable: Sortable;
+  private sortableHandleMode: boolean;
   private coarsePointerQuery: MediaQueryList;
+  private narrowViewportQuery: MediaQueryList;
   private onPreview: (uid: string) => void;
   private resizeRaf = 0;
+  private edgeScrollRaf = 0;
+  private edgeScrollLastTs = 0;
+  private edgeScrollActive = false;
+  private edgeScrollSens = 96;
+  private edgeScrollSpeed = 16;
+  private lastDragClientY = 0;
+  private suppressViewportClickUntil = 0;
+  private handleDragPointerMove = (e: PointerEvent | MouseEvent | TouchEvent): void => {
+    const point = 'touches' in e ? e.touches[0] : e;
+    if (point) this.lastDragClientY = point.clientY;
+  };
+  private stopEdgeScroll = (): void => {
+    if (this.edgeScrollRaf) {
+      window.cancelAnimationFrame(this.edgeScrollRaf);
+      this.edgeScrollRaf = 0;
+    }
+    this.edgeScrollLastTs = 0;
+    if (!this.edgeScrollActive) return;
+    this.edgeScrollActive = false;
+    window.removeEventListener('pointermove', this.handleDragPointerMove);
+    window.removeEventListener('mousemove', this.handleDragPointerMove);
+    window.removeEventListener('touchmove', this.handleDragPointerMove);
+    window.removeEventListener('blur', this.stopEdgeScroll);
+  };
+  private edgeScrollTick = (ts: number): void => {
+    if (!this.edgeScrollActive) return;
+    const dt = this.edgeScrollLastTs ? Math.min(40, Math.max(8, ts - this.edgeScrollLastTs)) : 16;
+    this.edgeScrollLastTs = ts;
+    const step = Math.round(this.edgeScrollSpeed * (dt / 24));
+    const outerBand = this.edgeScrollSens;
+    if (this.lastDragClientY < -outerBand) {
+      window.scrollBy(0, -step);
+    } else if (this.lastDragClientY > window.innerHeight + outerBand) {
+      window.scrollBy(0, step);
+    }
+    this.edgeScrollRaf = window.requestAnimationFrame(this.edgeScrollTick);
+  };
+  private startEdgeScroll(sens: number, speed: number): void {
+    this.stopEdgeScroll();
+    this.edgeScrollSens = sens;
+    this.edgeScrollSpeed = speed;
+    this.lastDragClientY = window.innerHeight / 2;
+    this.edgeScrollActive = true;
+    window.addEventListener('pointermove', this.handleDragPointerMove, { passive: true });
+    window.addEventListener('mousemove', this.handleDragPointerMove, { passive: true });
+    window.addEventListener('touchmove', this.handleDragPointerMove, { passive: true });
+    window.addEventListener('blur', this.stopEdgeScroll);
+    this.edgeScrollRaf = window.requestAnimationFrame(this.edgeScrollTick);
+  }
+  private handleModeChange = (): void => this.applySortableMode();
+  private handleWindowResize = (): void => {
+    if (store.layout !== 'single' || store.mode === 'merge') return;
+    if (this.resizeRaf) return;
+    this.resizeRaf = window.requestAnimationFrame(() => {
+      this.resizeRaf = 0;
+      for (const item of store.items) {
+        const card = this.cardMap.get(item.uid);
+        if (card) this.applySingleCardFit(card, item);
+      }
+    });
+  };
 
   constructor(callbacks: GridCallbacks) {
     this.onPreview = callbacks.onPreview;
     this.coarsePointerQuery = window.matchMedia('(pointer: coarse)');
+    this.narrowViewportQuery = window.matchMedia('(max-width: 639px)');
     const isTouch = this.coarsePointerQuery.matches;
 
     this.element = document.createElement('section');
@@ -399,10 +462,10 @@ export class PageGrid {
 
     this.mobileSelectionChipEl = document.createElement('span');
     this.mobileSelectionChipEl.className =
-      'inline-flex h-10 items-center rounded-xl bg-forest px-2.5 font-mono text-[11px] font-bold text-[#FCFBF7] whitespace-nowrap shrink-0';
+      'inline-flex h-10 items-center rounded-xl bg-forest px-2.5 font-mono text-[11px] font-bold tabular-nums text-[#FCFBF7] whitespace-nowrap shrink-0';
 
     const mobileBtnBase =
-      'btn-press inline-flex h-10 min-w-[40px] flex-1 items-center justify-center rounded-xl border cursor-pointer disabled:opacity-35 disabled:pointer-events-none';
+      'btn-press inline-flex h-10 min-w-[36px] flex-1 items-center justify-center rounded-xl border cursor-pointer disabled:opacity-35 disabled:pointer-events-none';
 
     this.mobileMovePrevBtn = document.createElement('button');
     this.mobileMovePrevBtn.type = 'button';
@@ -462,56 +525,158 @@ export class PageGrid {
       this.mobileSelectionBar,
     );
 
-    this.sortable = Sortable.create(this.gridEl, {
+    this.sortableHandleMode = this.isHandleDragMode();
+    this.sortable = this.createSortable(this.sortableHandleMode);
+
+    this.coarsePointerQuery.addEventListener('change', this.handleModeChange);
+    this.narrowViewportQuery.addEventListener('change', this.handleModeChange);
+    window.addEventListener('resize', this.handleWindowResize);
+  }
+
+  destroy(): void {
+    this.coarsePointerQuery.removeEventListener('change', this.handleModeChange);
+    this.narrowViewportQuery.removeEventListener('change', this.handleModeChange);
+    window.removeEventListener('resize', this.handleWindowResize);
+    if (this.resizeRaf) {
+      window.cancelAnimationFrame(this.resizeRaf);
+      this.resizeRaf = 0;
+    }
+    this.stopEdgeScroll();
+    document.documentElement.classList.remove('is-sorting', 'has-mobile-selection-bar');
+    this.sortable.destroy();
+    this.cleanupAllCards();
+  }
+
+  private isHandleDragMode(): boolean {
+    return this.coarsePointerQuery.matches || this.narrowViewportQuery.matches;
+  }
+
+  private haptic(durationMs: number): void {
+    try {
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        navigator.vibrate(durationMs);
+      }
+    } catch {
+      // Ignore vibration failures in restricted browsers/contexts.
+    }
+  }
+
+  private syncFallbackCanvas(sourceCard: HTMLElement): void {
+    const ghost = Sortable.ghost;
+    if (!ghost || ghost === sourceCard) return;
+    const srcCanvases = sourceCard.querySelectorAll('canvas');
+    const dstCanvases = ghost.querySelectorAll('canvas');
+    srcCanvases.forEach((src, i) => {
+      const dst = dstCanvases[i];
+      if (!dst || src.width === 0 || src.height === 0) return;
+      dst.width = src.width;
+      dst.height = src.height;
+      const ctx = dst.getContext('2d');
+      if (!ctx) return;
+      try {
+        ctx.drawImage(src, 0, 0);
+      } catch {
+        // Ignore detached or unavailable canvas contexts.
+      }
+    });
+  }
+
+  private flashMovedCard(card: HTMLElement): void {
+    card.classList.remove('card-moved');
+    void card.offsetWidth;
+    card.classList.add('card-moved');
+    card.addEventListener(
+      'animationend',
+      () => {
+        card.classList.remove('card-moved');
+      },
+      { once: true },
+    );
+  }
+
+  private createSortable(handleMode: boolean): Sortable {
+    const scrollSensitivity = handleMode ? 96 : 140;
+    const scrollSpeed = handleMode ? 16 : 24;
+
+    return Sortable.create(this.gridEl, {
       animation: 220,
       easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
       ghostClass: 'card-ghost',
       chosenClass: 'card-chosen',
       dragClass: 'card-drag',
+      fallbackClass: 'card-fallback',
+      // Use fallback drag on desktop too so SortableJS autoScroll runs reliably
+      // (native HTML5 DnD skips autoScroll in Chrome/Firefox and fights sticky headers).
+      forceFallback: true,
+      fallbackOnBody: true,
+      forceAutoScrollFallback: true,
+      fallbackTolerance: handleMode ? 3 : 4,
+      removeCloneOnHide: true,
       filter: 'button, input, label, .no-drag, .split-cut-btn',
       preventOnFilter: false,
-      handle: isTouch ? '.drag-handle' : undefined,
+      handle: handleMode ? '.drag-handle' : undefined,
       delay: 0,
-      touchStartThreshold: isTouch ? 4 : 0,
+      touchStartThreshold: handleMode ? 3 : 0,
       scroll: true,
-      scrollSensitivity: isTouch ? 72 : 60,
-      scrollSpeed: isTouch ? 14 : 12,
+      scrollSensitivity,
+      scrollSpeed,
       bubbleScroll: true,
-      fallbackTolerance: isTouch ? 4 : 0,
-      onEnd: () => {
-        if (store.exportBusy || store.mode === 'split') return;
+      disabled: store.exportBusy || store.mode === 'split',
+      onStart: (evt) => {
+        document.documentElement.classList.add('is-sorting');
+        this.suppressViewportClickUntil = Date.now() + 250;
+        this.syncFallbackCanvas(evt.item);
+        this.startEdgeScroll(scrollSensitivity, scrollSpeed);
+        this.haptic(10);
+      },
+      onUnchoose: () => {
+        this.stopEdgeScroll();
+        document.documentElement.classList.remove('is-sorting');
+      },
+      onEnd: (evt) => {
+        this.stopEdgeScroll();
+        document.documentElement.classList.remove('is-sorting');
+        this.suppressViewportClickUntil = Date.now() + 250;
+        if (store.exportBusy || store.mode === 'split') {
+          this.syncDomOrder();
+          return;
+        }
         const orderedUids = Array.from(this.gridEl.children)
           .map((child) => (child as HTMLElement).dataset.uid)
           .filter((uid): uid is string => Boolean(uid));
-        store.reorderItems(orderedUids);
-      },
-    });
-
-    this.coarsePointerQuery.addEventListener('change', () => this.applySortableMode());
-
-    window.addEventListener('resize', () => {
-      if (store.layout !== 'single' || store.mode === 'merge') return;
-      if (this.resizeRaf) return;
-      this.resizeRaf = window.requestAnimationFrame(() => {
-        this.resizeRaf = 0;
-        for (const item of store.items) {
-          const card = this.cardMap.get(item.uid);
-          if (card) this.applySingleCardFit(card, item);
+        const changed = store.reorderItems(orderedUids);
+        if (changed) {
+          this.haptic(6);
+          if (evt.oldIndex !== evt.newIndex) {
+            this.flashMovedCard(evt.item);
+          }
+        } else {
+          this.syncDomOrder();
         }
-      });
+      },
     });
   }
 
+  private applyCardDragCursor(card: HTMLElement, handleMode = this.isHandleDragMode()): void {
+    const canDragAnywhere = store.mode !== 'split' && !handleMode;
+    card.classList.toggle('cursor-grab', canDragAnywhere);
+    card.classList.toggle('active:cursor-grabbing', canDragAnywhere);
+    card.classList.toggle('cursor-default', !canDragAnywhere);
+  }
+
   private applySortableMode(): void {
-    const isCoarse = this.coarsePointerQuery.matches;
-    this.sortable.option('handle', isCoarse ? '.drag-handle' : undefined);
-    this.sortable.option('delay', 0);
-    this.sortable.option('touchStartThreshold', isCoarse ? 4 : 0);
-    this.sortable.option('scroll', true);
-    this.sortable.option('scrollSensitivity', isCoarse ? 72 : 60);
-    this.sortable.option('scrollSpeed', isCoarse ? 14 : 12);
-    this.sortable.option('bubbleScroll', true);
-    this.sortable.option('fallbackTolerance', isCoarse ? 4 : 0);
+    const handleMode = this.isHandleDragMode();
+    if (handleMode !== this.sortableHandleMode) {
+      // Recreate SortableJS so nativeDraggable/scrollSensitivity update cleanly.
+      this.stopEdgeScroll();
+      document.documentElement.classList.remove('is-sorting');
+      this.sortable.destroy();
+      this.sortableHandleMode = handleMode;
+      this.sortable = this.createSortable(handleMode);
+    }
+    for (const card of this.cardMap.values()) {
+      this.applyCardDragCursor(card, handleMode);
+    }
     this.updateToolbar();
   }
 
@@ -553,7 +718,30 @@ export class PageGrid {
         }
       }
     }
-    store.reorderItems(next);
+    const movedUids: string[] = [];
+    for (let i = 0; i < next.length; i += 1) {
+      if (selected[i]) movedUids.push(next[i]);
+    }
+    if (!store.reorderItems(next)) return;
+
+    this.haptic(6);
+    const focusUid = delta === -1 ? movedUids[0] : movedUids[movedUids.length - 1];
+    for (const uid of movedUids) {
+      const card = this.cardMap.get(uid);
+      if (card) this.flashMovedCard(card);
+    }
+    if (focusUid) {
+      const targetCard = this.cardMap.get(focusUid);
+      if (targetCard) {
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        window.requestAnimationFrame(() => {
+          targetCard.scrollIntoView({
+            behavior: reducedMotion ? 'auto' : 'smooth',
+            block: 'nearest',
+          });
+        });
+      }
+    }
   }
 
   private makeToolbarButton(label: string, title: string): HTMLButtonElement {
@@ -575,6 +763,7 @@ export class PageGrid {
     this.element.classList.toggle('hidden', !hasItems);
 
     if (!hasItems) {
+      document.documentElement.classList.remove('has-mobile-selection-bar');
       this.cleanupAllCards();
       this.updateToolbar();
       this.mergeView.sync(reason);
@@ -901,9 +1090,7 @@ export class PageGrid {
         dragHandle.classList.toggle('inline-flex', !isSplit);
       }
 
-      card.classList.toggle('cursor-grab', !isSplit);
-      card.classList.toggle('active:cursor-grabbing', !isSplit);
-      card.classList.toggle('cursor-default', isSplit);
+      this.applyCardDragCursor(card);
     });
   }
 
@@ -921,22 +1108,33 @@ export class PageGrid {
     this.splitClearBtn.classList.toggle('inline-flex', hasCuts);
     this.splitClearBtn.classList.toggle('sm:inline-flex', !hasCuts);
     this.splitExportBtn.disabled = busy || groups.length < 2;
-    this.splitExportBtn.innerHTML =
-      groups.length >= 2
-        ? `${SCISSORS_ICON}<span>Export Split ZIP (${groups.length} PDFs)</span>`
-        : `${SCISSORS_ICON}<span>Add a cut to split</span>`;
+    const exportLabel = document.createElement('span');
+    exportLabel.textContent =
+      groups.length >= 2 ? `Export Split ZIP (${groups.length} PDFs)` : 'Add a cut to split';
+    this.splitExportBtn.innerHTML = SCISSORS_ICON;
+    this.splitExportBtn.append(exportLabel);
 
-    const chips = groups.map((group) => {
+    const frag = document.createDocumentFragment();
+    for (const group of groups) {
       const accent = SOURCE_ACCENTS[group.index % SOURCE_ACCENTS.length];
-      return `
-        <span class="inline-flex items-center gap-1.5 rounded-full border border-rule bg-surface px-2.5 py-0.5 font-mono text-[11px] font-bold text-ink">
-          <span class="h-2 w-2 rounded-full" style="background-color:${accent.dot}"></span>
-          Part ${group.index + 1}: ${escapeHtml(group.label)}
-          <span class="text-ink-soft font-medium">(${group.items.length})</span>
-        </span>
-      `;
-    });
-    this.splitChipsEl.innerHTML = chips.join('');
+      const chip = document.createElement('span');
+      chip.className =
+        'inline-flex items-center gap-1.5 rounded-full border border-rule bg-surface px-2.5 py-0.5 font-mono text-[11px] font-bold text-ink';
+
+      const dot = document.createElement('span');
+      dot.className = 'h-2 w-2 rounded-full';
+      dot.style.backgroundColor = accent.dot;
+
+      const label = document.createTextNode(`Part ${group.index + 1}: ${group.label} `);
+
+      const count = document.createElement('span');
+      count.className = 'text-ink-soft font-medium';
+      count.textContent = `(${group.items.length})`;
+
+      chip.append(dot, label, count);
+      frag.append(chip);
+    }
+    this.splitChipsEl.replaceChildren(frag);
   }
 
   private updateOrderBadges(): void {
@@ -975,6 +1173,7 @@ export class PageGrid {
     this.batchGroupEl.classList.toggle('md:flex', showBatch);
     this.mobileSelectionBar.classList.toggle('hidden', !showBatch);
     this.mobileSelectionBar.classList.toggle('flex', showBatch);
+    document.documentElement.classList.toggle('has-mobile-selection-bar', showBatch);
 
     const undoLabel = store.nextUndoLabel;
     this.undoBtn.disabled = !store.canUndo || store.exportBusy;
@@ -1028,10 +1227,9 @@ export class PageGrid {
 
     const card = document.createElement('article');
     card.dataset.uid = item.uid;
-    card.className = [
-      'page-card group relative flex w-full flex-col gap-2 sm:gap-2.5 rounded-2xl border border-rule bg-surface p-2 sm:p-2.5',
-      'cursor-grab active:cursor-grabbing select-none',
-    ].join(' ');
+    card.className =
+      'page-card group relative flex w-full flex-col gap-2 sm:gap-2.5 rounded-2xl border border-rule bg-surface p-2 sm:p-2.5 select-none';
+    this.applyCardDragCursor(card);
 
     // Visual Split mode part pill (sits neatly above top-left corner).
     const partBadge = document.createElement('span');
@@ -1248,7 +1446,7 @@ export class PageGrid {
     viewport.append(rotBadge);
 
     viewport.addEventListener('click', (e) => {
-      if (store.exportBusy) return;
+      if (store.exportBusy || Date.now() < this.suppressViewportClickUntil) return;
       store.toggleSelect(item.uid, e.shiftKey);
     });
     viewport.addEventListener('dblclick', (e) => {
@@ -1286,7 +1484,7 @@ export class PageGrid {
       'shrink-0 rounded-md px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none';
     tagEl.style.backgroundColor = accent.bg;
     tagEl.style.color = accent.text;
-    tagEl.innerHTML = escapeHtml(tagText);
+    tagEl.textContent = tagText;
 
     footer.append(nameGroup, tagEl);
 

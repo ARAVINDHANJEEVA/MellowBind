@@ -29,6 +29,20 @@ function getUndoToastHint(): string {
   return isTouchOrCompact() ? 'Tap Undo to restore.' : 'Press Ctrl/Cmd+Z to undo.';
 }
 
+function toUserErrorMessage(err: unknown, fallback: string): string {
+  if (!(err instanceof Error)) return fallback;
+  const firstLine = err.message.split(/\r?\n/, 1)[0]?.replace(/\s+/g, ' ').trim() ?? '';
+  if (!firstLine) return fallback;
+  return firstLine.length > 220 ? `${firstLine.slice(0, 220)}…` : firstLine;
+}
+
+// Warn only when closing/reloading would interrupt an in-progress local export.
+window.addEventListener('beforeunload', (e) => {
+  if (!store.exportBusy) return;
+  e.preventDefault();
+  e.returnValue = '';
+});
+
 // Register the service worker relative to the app root so nested tool pages share one SW scope.
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
@@ -49,13 +63,18 @@ function loadPdfEngine() {
     pdfEnginePromise = Promise.all([
       import('./pdf/worker'),
       import('./pdf/ingest'),
-    ]).then(([workerMod, ingestMod]) => {
-      workerMod.initPdfWorker();
-      return {
-        initPdfWorker: workerMod.initPdfWorker,
-        ingestFiles: ingestMod.ingestFiles,
-      };
-    });
+    ])
+      .then(([workerMod, ingestMod]) => {
+        workerMod.initPdfWorker();
+        return {
+          initPdfWorker: workerMod.initPdfWorker,
+          ingestFiles: ingestMod.ingestFiles,
+        };
+      })
+      .catch((err) => {
+        pdfEnginePromise = null;
+        throw err;
+      });
   }
   return pdfEnginePromise;
 }
@@ -63,7 +82,10 @@ function loadPdfEngine() {
 let exportPdfModPromise: Promise<typeof import('./pdf/exportPdf')> | null = null;
 function loadExportPdfModule() {
   if (!exportPdfModPromise) {
-    exportPdfModPromise = import('./pdf/exportPdf');
+    exportPdfModPromise = import('./pdf/exportPdf').catch((err) => {
+      exportPdfModPromise = null;
+      throw err;
+    });
   }
   return exportPdfModPromise;
 }
@@ -71,7 +93,10 @@ function loadExportPdfModule() {
 let exportPngModPromise: Promise<typeof import('./pdf/exportPng')> | null = null;
 function loadExportPngModule() {
   if (!exportPngModPromise) {
-    exportPngModPromise = import('./pdf/exportPng');
+    exportPngModPromise = import('./pdf/exportPng').catch((err) => {
+      exportPngModPromise = null;
+      throw err;
+    });
   }
   return exportPngModPromise;
 }
@@ -135,8 +160,7 @@ async function handleFiles(fileList: FileList | File[]): Promise<void> {
   } catch (err) {
     pdfEnginePromise = null;
     ingestLoadingToastShown = false;
-    const message = err instanceof Error ? err.message : 'Could not load PDF engine.';
-    showToast(message, 'error', 6000);
+    showToast(toUserErrorMessage(err, 'Could not load PDF engine.'), 'error', 6000);
     return;
   } finally {
     activeIngests = Math.max(0, activeIngests - 1);
@@ -229,8 +253,7 @@ async function runExportPdf(mode: 'all' | 'selected', customName?: string): Prom
       'success',
     );
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'PDF export failed.';
-    showToast(message, 'error', 6000);
+    showToast(toUserErrorMessage(err, 'PDF export failed.'), 'error', 6000);
   } finally {
     store.setExportState(false, null);
   }
@@ -257,8 +280,7 @@ async function runExportSplit(parts: ExportSplitInput[], customName?: string): P
       'success',
     );
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Split PDF export failed.';
-    showToast(message, 'error', 6000);
+    showToast(toUserErrorMessage(err, 'Split PDF export failed.'), 'error', 6000);
   } finally {
     store.setExportState(false, null);
   }
@@ -287,8 +309,7 @@ async function runExportPng(customName?: string): Promise<void> {
       'success',
     );
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'PNG export failed.';
-    showToast(message, 'error', 6000);
+    showToast(toUserErrorMessage(err, 'PNG export failed.'), 'error', 6000);
   } finally {
     store.setExportState(false, null);
   }
@@ -374,12 +395,17 @@ if (existingHeaderActions) {
   const brand = document.createElement('a');
   brand.href = assetBase;
   brand.className = 'flex items-center gap-1.5 sm:gap-2.5 min-w-0 rounded-lg focus-visible:outline-2 focus-visible:outline-forest';
-  brand.innerHTML = `
-    <img src="${assetBase}icon.svg" alt="" class="h-7 w-7 sm:h-8 sm:w-8 rounded-lg shadow-[0_3px_10px_rgba(31,86,74,0.22)] shrink-0" width="32" height="32" />
-    <span class="font-display text-[17px] sm:text-[25px] font-medium tracking-[-0.028em] text-ink leading-none truncate">
-      MellowBind
-    </span>
-  `;
+  const brandIcon = document.createElement('img');
+  brandIcon.src = `${assetBase}icon.svg`;
+  brandIcon.alt = '';
+  brandIcon.className = 'h-7 w-7 sm:h-8 sm:w-8 rounded-lg shadow-[0_3px_10px_rgba(31,86,74,0.22)] shrink-0';
+  brandIcon.width = 32;
+  brandIcon.height = 32;
+  const brandText = document.createElement('span');
+  brandText.className =
+    'font-display text-[17px] sm:text-[25px] font-medium tracking-[-0.028em] text-ink leading-none truncate';
+  brandText.textContent = 'MellowBind';
+  brand.append(brandIcon, brandText);
   leftGroup.append(brand);
 
   const rightGroup = document.createElement('div');
@@ -576,7 +602,7 @@ window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     if (metadataPopover.isOpen) {
       e.preventDefault();
-      metadataPopover.close();
+      metadataPopover.close(true);
       return;
     }
     if (store.clearSelection()) {

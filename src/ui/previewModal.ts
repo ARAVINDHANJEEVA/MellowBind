@@ -4,7 +4,10 @@ import { store } from '../state/store';
 let ingestModulePromise: Promise<typeof import('../pdf/ingest')> | null = null;
 function loadIngest() {
   if (!ingestModulePromise) {
-    ingestModulePromise = import('../pdf/ingest');
+    ingestModulePromise = import('../pdf/ingest').catch((err) => {
+      ingestModulePromise = null;
+      throw err;
+    });
   }
   return ingestModulePromise;
 }
@@ -45,6 +48,7 @@ export class PreviewModal {
   private activeRenderTask: { cancel: () => void } | null = null;
   private lastFocused: HTMLElement | null = null;
   private lastRenderedRotation: number | null = null;
+  private lastRenderedUid: string | null = null;
 
   constructor() {
     this.backdrop = document.createElement('div');
@@ -247,21 +251,63 @@ export class PreviewModal {
     if (focusables.length === 0) return;
     const first = focusables[0];
     const last = focusables[focusables.length - 1];
-    if (e.shiftKey && document.activeElement === first) {
+    const active = document.activeElement;
+    if (!this.panel.contains(active)) {
+      e.preventDefault();
+      (e.shiftKey ? last : first).focus();
+    } else if (e.shiftKey && active === first) {
       e.preventDefault();
       last.focus();
-    } else if (!e.shiftKey && document.activeElement === last) {
+    } else if (!e.shiftKey && active === last) {
       e.preventDefault();
       first.focus();
     }
   }
 
-  private clearStageCanvas(): void {
-    const oldCanvas = this.stageEl.querySelector('canvas');
-    if (oldCanvas) {
+  private clearStageMedia(): void {
+    const oldCanvases = this.stageEl.querySelectorAll('canvas');
+    for (const oldCanvas of oldCanvases) {
       oldCanvas.width = 0;
       oldCanvas.height = 0;
     }
+    const oldImages = this.stageEl.querySelectorAll('img');
+    for (const oldImg of oldImages) {
+      oldImg.onerror = null;
+      oldImg.removeAttribute('src');
+    }
+  }
+
+  private showErrorState(message: string, allowRetry: boolean): void {
+    this.clearStageMedia();
+    const card = document.createElement('div');
+    card.role = 'alert';
+    card.className =
+      'flex max-w-xs flex-col items-center gap-3 rounded-2xl border border-terracotta/35 bg-surface px-5 py-5 text-center shadow-sm';
+
+    const icon = document.createElement('span');
+    icon.className =
+      'flex h-10 w-10 items-center justify-center rounded-xl bg-terracotta-wash text-terracotta';
+    icon.innerHTML =
+      '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4M12 17h.01"/></svg>';
+
+    const text = document.createElement('p');
+    text.className = 'text-xs font-semibold text-ink leading-relaxed break-words';
+    text.textContent = message;
+
+    card.append(icon, text);
+    if (allowRetry) {
+      const retryBtn = document.createElement('button');
+      retryBtn.type = 'button';
+      retryBtn.textContent = 'Retry preview';
+      retryBtn.className =
+        'btn-press inline-flex h-9 items-center justify-center rounded-lg border border-rule bg-[#FAF6EE] px-3.5 text-xs font-semibold text-ink hover:border-forest hover:bg-sage-wash hover:text-forest cursor-pointer';
+      retryBtn.addEventListener('click', () => {
+        void this.renderCurrent();
+      });
+      card.append(retryBtn);
+    }
+
+    this.stageEl.replaceChildren(card);
   }
 
   private cancelPendingRender(): void {
@@ -306,16 +352,21 @@ export class PreviewModal {
     if (!this.currentUid) return;
     this.currentUid = null;
     this.lastRenderedRotation = null;
+    this.lastRenderedUid = null;
     this.cancelPendingRender();
-    this.clearStageCanvas();
+    this.clearStageMedia();
     this.stageEl.replaceChildren();
     this.backdrop.classList.add('hidden');
     this.backdrop.classList.remove('flex');
     document.body.classList.remove('overflow-hidden');
     const prev = this.lastFocused;
     this.lastFocused = null;
-    if (prev && prev.isConnected) {
-      prev.focus();
+    if (prev && prev.isConnected && !(prev instanceof HTMLButtonElement && prev.disabled)) {
+      try {
+        prev.focus();
+      } catch {
+        // Ignore non-focusable restoration targets.
+      }
     }
   }
 
@@ -390,6 +441,7 @@ export class PreviewModal {
     const accent = SOURCE_ACCENTS[(source.accentIndex ?? 0) % SOURCE_ACCENTS.length];
     this.syncControlTitles();
     this.titleEl.textContent = source.name;
+    this.titleEl.title = source.name;
     const pageLabel =
       source.kind === 'pdf' ? `Page ${item.pageIndex + 1} of ${source.pageCount}` : 'Image';
     const rotLabel = item.rotation > 0 ? ` · Rotated ${item.rotation}°` : '';
@@ -429,6 +481,8 @@ export class PreviewModal {
       return;
     }
 
+    const switchedPage = this.lastRenderedUid !== item.uid;
+    this.lastRenderedUid = item.uid;
     this.lastRenderedRotation = item.rotation;
     this.syncControls();
 
@@ -436,15 +490,20 @@ export class PreviewModal {
     loading.className =
       'flex items-center gap-2 rounded-xl border border-rule bg-surface px-4 py-3 text-xs font-semibold text-ink-soft shadow-sm';
     loading.textContent = 'Rendering preview…';
-    if (this.stageEl.children.length === 0) {
+    if (switchedPage || this.stageEl.children.length === 0) {
+      this.clearStageMedia();
       this.stageEl.replaceChildren(loading);
     }
 
     if (source.kind === 'pdf') {
       let page: PDFPageProxy | null = null;
+      let canvas: HTMLCanvasElement | null = null;
+      let task: { cancel: () => void; promise: Promise<void> } | null = null;
       try {
         const { getPdfDocumentProxy } = await loadIngest();
+        if (token !== this.renderToken) return;
         const doc = await getPdfDocumentProxy(source);
+        if (token !== this.renderToken) return;
         page = await doc.getPage(item.pageIndex + 1);
         if (token !== this.renderToken) return;
 
@@ -467,9 +526,9 @@ export class PreviewModal {
         const renderScale = targetScale * scaleLimit;
         const viewport = page.getViewport({ scale: renderScale, rotation: totalRotation });
 
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.max(1, Math.floor(viewport.width));
-        canvas.height = Math.max(1, Math.floor(viewport.height));
+        canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(viewport.width));
+        canvas.height = Math.max(1, Math.round(viewport.height));
         canvas.style.width = `${displayWidth}px`;
         canvas.style.height = `${displayHeight}px`;
         canvas.className =
@@ -477,40 +536,63 @@ export class PreviewModal {
 
         const ctx = canvas.getContext('2d');
         if (!ctx) {
+          canvas.width = 0;
+          canvas.height = 0;
+          canvas = null;
           if (token === this.renderToken) {
-            loading.textContent = 'Could not render preview for this page.';
-            this.clearStageCanvas();
-            this.stageEl.replaceChildren(loading);
+            this.showErrorState('Could not render preview for this page.', true);
           }
           return;
         }
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
         ctx.fillStyle = '#FFFFFF';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-        const task = page.render({ canvasContext: ctx, viewport });
+        task = page.render({ canvasContext: ctx, viewport });
         this.activeRenderTask = task;
         await task.promise;
-        if (this.activeRenderTask === task) this.activeRenderTask = null;
         if (token !== this.renderToken) {
           canvas.width = 0;
           canvas.height = 0;
+          canvas = null;
           return;
         }
 
-        this.clearStageCanvas();
-        this.stageEl.replaceChildren(canvas);
+        const readyCanvas = canvas;
+        canvas = null;
+        this.clearStageMedia();
+        this.stageEl.replaceChildren(readyCanvas);
       } catch (err) {
+        if (canvas) {
+          canvas.width = 0;
+          canvas.height = 0;
+          canvas = null;
+        }
         const errName = err && typeof err === 'object' && 'name' in err ? String(err.name) : '';
         if (errName === 'RenderingCancelledException' || token !== this.renderToken) {
           return;
         }
-        loading.textContent = 'Could not render preview for this page.';
-        this.clearStageCanvas();
-        this.stageEl.replaceChildren(loading);
+        const isPasswordError =
+          errName === 'PasswordException' ||
+          (err instanceof Error && /password|encrypt/i.test(err.message));
+        this.showErrorState(
+          isPasswordError
+            ? 'This PDF is password-protected and cannot be previewed.'
+            : 'Could not render preview for this page.',
+          !isPasswordError,
+        );
       } finally {
+        if (task && this.activeRenderTask === task) {
+          this.activeRenderTask = null;
+        }
         page?.cleanup();
       }
     } else {
+      if (!source.imageUrl) {
+        this.showErrorState('Preview is unavailable for this image.', false);
+        return;
+      }
       const natW = source.naturalWidth ?? 600;
       const natH = source.naturalHeight ?? 600;
       const factor = this.zoomPercent / 100;
@@ -526,7 +608,7 @@ export class PreviewModal {
       box.style.height = `${swap ? targetW : targetH}px`;
 
       const img = document.createElement('img');
-      img.src = source.imageUrl ?? '';
+      img.src = source.imageUrl;
       img.alt = source.name;
       img.draggable = false;
       img.style.width = `${targetW}px`;
@@ -537,12 +619,11 @@ export class PreviewModal {
         'block shrink-0 rounded-lg bg-white shadow-[0_14px_38px_rgba(27,23,20,0.22)] ring-1 ring-ink/10';
       img.onerror = () => {
         if (token !== this.renderToken) return;
-        loading.textContent = 'Could not render preview for this image.';
-        this.stageEl.replaceChildren(loading);
+        this.showErrorState('Could not render preview for this image.', true);
       };
 
       box.append(img);
-      this.clearStageCanvas();
+      this.clearStageMedia();
       this.stageEl.replaceChildren(box);
     }
   }

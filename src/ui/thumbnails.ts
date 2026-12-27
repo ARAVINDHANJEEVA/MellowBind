@@ -4,7 +4,10 @@ import { store } from '../state/store';
 let ingestModulePromise: Promise<typeof import('../pdf/ingest')> | null = null;
 function loadIngest() {
   if (!ingestModulePromise) {
-    ingestModulePromise = import('../pdf/ingest');
+    ingestModulePromise = import('../pdf/ingest').catch((err) => {
+      ingestModulePromise = null;
+      throw err;
+    });
   }
   return ingestModulePromise;
 }
@@ -12,6 +15,7 @@ function loadIngest() {
 export const GRID_THUMBNAIL_SCALE = 0.35;
 export const SINGLE_VIEW_SCALE = 1.35;
 const MAX_CONCURRENT_RENDERS = 3;
+const MAX_QUEUED_JOBS = 120;
 const MAX_CANVAS_DIM = 2400;
 
 interface RenderJob {
@@ -27,6 +31,7 @@ export class ThumbnailRenderer {
   private queue: RenderJob[] = [];
   private activeCount = 0;
   private activeCanvases = new WeakSet<HTMLCanvasElement>();
+  private activeTasks = new WeakMap<HTMLCanvasElement, { cancel: () => void }>();
   private pendingUpgrade = new WeakMap<HTMLCanvasElement, RenderJob>();
   private renderedScale = new WeakMap<HTMLCanvasElement, number>();
   private queuedScale = new WeakMap<HTMLCanvasElement, number>();
@@ -65,10 +70,25 @@ export class ThumbnailRenderer {
   }
 
   private enqueue(job: RenderJob): void {
-    // Replace any lower-resolution queued entry for the same canvas instead of rendering twice.
+    // Drop disconnected jobs and replace any lower-resolution queued entry for the same canvas.
     this.queue = this.queue.filter(
-      (queued) => queued.canvas !== job.canvas || queued.scale > job.scale,
+      (queued) =>
+        queued.canvas.isConnected &&
+        (queued.canvas !== job.canvas || queued.scale > job.scale),
     );
+    if (this.queue.some((queued) => queued.canvas === job.canvas && queued.scale > job.scale)) {
+      return;
+    }
+    while (this.queue.length >= MAX_QUEUED_JOBS) {
+      const evicted = this.queue.shift();
+      if (!evicted) break;
+      if (this.queuedScale.get(evicted.canvas) === evicted.scale) {
+        this.queuedScale.delete(evicted.canvas);
+      }
+      if (evicted.canvas.isConnected && this.jobMeta.has(evicted.canvas)) {
+        this.observer.observe(evicted.canvas);
+      }
+    }
     this.queuedScale.set(job.canvas, job.scale);
     this.queue.push(job);
     this.drain();
@@ -97,16 +117,39 @@ export class ThumbnailRenderer {
     this.queuedScale.delete(canvas);
     this.pendingUpgrade.delete(canvas);
     this.jobMeta.delete(canvas);
+    const task = this.activeTasks.get(canvas);
+    if (task) {
+      this.activeTasks.delete(canvas);
+      try {
+        task.cancel();
+      } catch {
+        // Ignore cancellation races.
+      }
+    }
+  }
+
+  private releaseCanvas(canvas: HTMLCanvasElement): void {
+    canvas.width = 0;
+    canvas.height = 0;
+    this.renderedScale.delete(canvas);
   }
 
   private drain(): void {
     while (this.activeCount < MAX_CONCURRENT_RENDERS && this.queue.length > 0) {
       const job = this.queue.shift();
       if (!job) break;
-      if (!job.canvas.isConnected) {
+      if (!job.canvas.isConnected || !this.jobMeta.has(job.canvas)) {
         if (this.queuedScale.get(job.canvas) === job.scale) {
           this.queuedScale.delete(job.canvas);
         }
+        continue;
+      }
+      // Defer canvases inside hidden views (e.g. layout switched to merge) so visible work runs first.
+      if (job.canvas.getClientRects().length === 0) {
+        if (this.queuedScale.get(job.canvas) === job.scale) {
+          this.queuedScale.delete(job.canvas);
+        }
+        this.observer.observe(job.canvas);
         continue;
       }
       if (this.activeCanvases.has(job.canvas)) {
@@ -131,10 +174,10 @@ export class ThumbnailRenderer {
           this.pendingUpgrade.delete(job.canvas);
           if (
             upgrade.canvas.isConnected &&
+            this.jobMeta.has(upgrade.canvas) &&
             (this.renderedScale.get(upgrade.canvas) ?? 0) < upgrade.scale
           ) {
-            this.queue.push(upgrade);
-            this.queuedScale.set(upgrade.canvas, upgrade.scale);
+            this.enqueue(upgrade);
           }
         }
         this.drain();
@@ -146,6 +189,7 @@ export class ThumbnailRenderer {
     const doneScale = this.renderedScale.get(job.canvas) ?? 0;
     const source = store.sources.get(job.sourceId);
     if (!source || source.kind !== 'pdf') {
+      if (doneScale === 0) this.releaseCanvas(job.canvas);
       if (job.canvas.isConnected && doneScale === 0) job.onComplete(true);
       return;
     }
@@ -154,11 +198,23 @@ export class ThumbnailRenderer {
     if (doneScale >= job.scale) return;
 
     let page: PDFPageProxy | null = null;
+    let task: { cancel: () => void; promise: Promise<void> } | null = null;
     try {
       const { getPdfDocumentProxy } = await loadIngest();
+      if (!job.canvas.isConnected || !this.jobMeta.has(job.canvas)) {
+        if (!job.canvas.isConnected) this.releaseCanvas(job.canvas);
+        return;
+      }
       const doc = await getPdfDocumentProxy(source);
+      if (!job.canvas.isConnected || !this.jobMeta.has(job.canvas)) {
+        if (!job.canvas.isConnected) this.releaseCanvas(job.canvas);
+        return;
+      }
       page = await doc.getPage(job.pageIndex + 1);
-      if (!job.canvas.isConnected) return;
+      if (!job.canvas.isConnected || !this.jobMeta.has(job.canvas)) {
+        if (!job.canvas.isConnected) this.releaseCanvas(job.canvas);
+        return;
+      }
 
       const baseViewport = page.getViewport({ scale: job.scale });
       const maxSide = Math.max(baseViewport.width, baseViewport.height);
@@ -166,30 +222,53 @@ export class ThumbnailRenderer {
         maxSide > MAX_CANVAS_DIM ? (job.scale * MAX_CANVAS_DIM) / maxSide : job.scale;
       const viewport = page.getViewport({ scale: effectiveScale });
 
-      job.canvas.width = Math.max(1, Math.floor(viewport.width));
-      job.canvas.height = Math.max(1, Math.floor(viewport.height));
+      job.canvas.width = Math.max(1, Math.round(viewport.width));
+      job.canvas.height = Math.max(1, Math.round(viewport.height));
 
       const ctx = job.canvas.getContext('2d');
       if (!ctx) {
-        if (job.canvas.isConnected && (this.renderedScale.get(job.canvas) ?? 0) === 0) {
+        this.releaseCanvas(job.canvas);
+        if (job.canvas.isConnected) {
           job.onComplete(true);
         }
         return;
       }
 
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
       ctx.fillStyle = '#FFFFFF';
       ctx.fillRect(0, 0, job.canvas.width, job.canvas.height);
 
-      await page.render({ canvasContext: ctx, viewport }).promise;
-      if (!job.canvas.isConnected) return;
+      task = page.render({ canvasContext: ctx, viewport });
+      this.activeTasks.set(job.canvas, task);
+      await task.promise;
+      if (!job.canvas.isConnected) {
+        this.releaseCanvas(job.canvas);
+        return;
+      }
+      if (!this.jobMeta.has(job.canvas)) return;
 
       this.renderedScale.set(job.canvas, job.scale);
       job.onComplete(false);
-    } catch {
-      if (job.canvas.isConnected && (this.renderedScale.get(job.canvas) ?? 0) === 0) {
-        job.onComplete(true);
+    } catch (err) {
+      const errName = err && typeof err === 'object' && 'name' in err ? String(err.name) : '';
+      if (!job.canvas.isConnected) {
+        this.releaseCanvas(job.canvas);
+        return;
       }
+      if (errName === 'RenderingCancelledException' || !this.jobMeta.has(job.canvas)) {
+        if ((this.renderedScale.get(job.canvas) ?? 0) === 0) {
+          this.releaseCanvas(job.canvas);
+        }
+        return;
+      }
+      // Backing store was already resized before render failed, so release it and show fallback UI.
+      this.releaseCanvas(job.canvas);
+      job.onComplete(true);
     } finally {
+      if (task && this.activeTasks.get(job.canvas) === task) {
+        this.activeTasks.delete(job.canvas);
+      }
       page?.cleanup();
     }
   }

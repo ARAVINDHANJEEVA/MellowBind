@@ -1,6 +1,6 @@
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import { EncryptedPDFError, PDFDocument } from 'pdf-lib';
-import { pdfjsLib } from './worker';
+import { initPdfWorker, pdfjsLib } from './worker';
 import { store } from '../state/store';
 import type { PageItem, PdfMetadata, SourceFile } from '../types';
 import { createId } from '../utils/format';
@@ -14,9 +14,48 @@ export interface IngestResult {
 
 const MAX_FILE_BYTES = 500 * 1024 * 1024; // 500 MB safety ceiling against tab OOM
 const MAX_PAGES_PER_FILE = 5000;
+const MAX_PDF_IMAGE_PIXELS = 100_000_000; // 100 MP ceiling against decompression-bomb PDFs
+const MAX_DISPLAY_NAME_LENGTH = 240;
+const MAX_METADATA_FIELD_LENGTH = 1024;
+const MIN_VALID_DATE_MS = Date.UTC(1, 0, 1);
+const MAX_VALID_DATE_MS = Date.UTC(9999, 11, 31, 23, 59, 59);
+const UNSAFE_CONTROL_BIDI_RE = /[\u0000-\u001f\u007f\u200e\u200f\u202a-\u202e\u2066-\u2069]+/g;
 const PDF_MAGIC = [0x25, 0x50, 0x44, 0x46, 0x2d]; // %PDF-
 const PNG_MAGIC = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 const JPEG_MAGIC = [0xff, 0xd8, 0xff];
+
+function sanitizeDisplayName(rawName: string, fallback: string): string {
+  const cleaned = rawName
+    .replace(/[\r\n\t]+/g, ' ')
+    .replace(UNSAFE_CONTROL_BIDI_RE, '')
+    .trim();
+  if (!cleaned) return fallback;
+  return cleaned.length > MAX_DISPLAY_NAME_LENGTH
+    ? `${cleaned.slice(0, MAX_DISPLAY_NAME_LENGTH - 1)}…`
+    : cleaned;
+}
+
+function sanitizeMetadataText(raw: string | undefined): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const cleaned = raw
+    .replace(/[\r\n\t]+/g, ' ')
+    .replace(UNSAFE_CONTROL_BIDI_RE, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+  if (!cleaned) return undefined;
+  return cleaned.length > MAX_METADATA_FIELD_LENGTH
+    ? `${cleaned.slice(0, MAX_METADATA_FIELD_LENGTH - 1)}…`
+    : cleaned;
+}
+
+function sanitizeMetadataDate(date: Date | undefined): string | undefined {
+  if (!(date instanceof Date)) return undefined;
+  const ms = date.getTime();
+  if (!Number.isFinite(ms) || ms < MIN_VALID_DATE_MS || ms > MAX_VALID_DATE_MS) {
+    return undefined;
+  }
+  return readSafe(() => date.toISOString());
+}
 
 export function hasPdfHeader(bytes: Uint8Array): boolean {
   const searchEnd = Math.min(bytes.byteLength, 1024) - PDF_MAGIC.length;
@@ -92,11 +131,16 @@ export function isPasswordError(err: unknown): boolean {
  */
 export function getPdfDocumentProxy(source: SourceFile): Promise<PDFDocumentProxy> {
   if (!source.pdfDocPromise) {
+    initPdfWorker();
     const dataCopy = source.bytes.slice();
     const loadingTask = pdfjsLib.getDocument({
       data: dataCopy,
-      // Never attempt external network fetches for fonts/CMaps under strict CSP.
+      // Strict local-only hardening under connect-src 'none'.
       isEvalSupported: false,
+      enableXfa: false,
+      useWorkerFetch: false,
+      disableFontFace: false,
+      maxImageSize: MAX_PDF_IMAGE_PIXELS,
       verbosity: 0,
     });
     source.pdfDocPromise = loadingTask.promise.catch((err) => {
@@ -128,28 +172,20 @@ async function inspectPdfMetadata(source: SourceFile): Promise<void> {
 
     if (store.sources.get(source.id) !== source) return;
 
-    const rawKeywords = readSafe(() => doc.getKeywords());
-    const creationDate = readSafe(() => doc.getCreationDate());
-    const modificationDate = readSafe(() => doc.getModificationDate());
+    const rawKeywords = sanitizeMetadataText(readSafe(() => doc.getKeywords()));
 
     const metadata: PdfMetadata = {
-      title: readSafe(() => doc.getTitle()),
-      author: readSafe(() => doc.getAuthor()),
-      subject: readSafe(() => doc.getSubject()),
-      keywords: rawKeywords?.trim() ? [rawKeywords.trim()] : undefined,
-      creator: readSafe(() => doc.getCreator()),
-      producer: readSafe(() => doc.getProducer()),
-      creationDate:
-        creationDate && !Number.isNaN(creationDate.getTime())
-          ? readSafe(() => creationDate.toISOString())
-          : undefined,
-      modificationDate:
-        modificationDate && !Number.isNaN(modificationDate.getTime())
-          ? readSafe(() => modificationDate.toISOString())
-          : undefined,
+      title: sanitizeMetadataText(readSafe(() => doc.getTitle())),
+      author: sanitizeMetadataText(readSafe(() => doc.getAuthor())),
+      subject: sanitizeMetadataText(readSafe(() => doc.getSubject())),
+      keywords: rawKeywords ? [rawKeywords] : undefined,
+      creator: sanitizeMetadataText(readSafe(() => doc.getCreator())),
+      producer: sanitizeMetadataText(readSafe(() => doc.getProducer())),
+      creationDate: sanitizeMetadataDate(readSafe(() => doc.getCreationDate())),
+      modificationDate: sanitizeMetadataDate(readSafe(() => doc.getModificationDate())),
     };
 
-    store.updateSourceMetadata(source.id, metadata);
+    readSafe(() => store.updateSourceMetadata(source.id, metadata));
   } catch (err) {
     if (store.sources.get(source.id) !== source) return;
     const metadata: PdfMetadata = {
@@ -157,7 +193,7 @@ async function inspectPdfMetadata(source: SourceFile): Promise<void> {
         ? 'Encrypted metadata — cannot be inspected or edited with pdf-lib.'
         : 'Could not read document metadata.',
     };
-    store.updateSourceMetadata(source.id, metadata);
+    readSafe(() => store.updateSourceMetadata(source.id, metadata));
   }
 }
 
@@ -172,7 +208,7 @@ async function loadImageDimensions(url: string): Promise<{ width: number; height
     });
     const width = img.naturalWidth;
     const height = img.naturalHeight;
-    if (width < 1 || height < 1) {
+    if (!Number.isFinite(width) || !Number.isFinite(height) || width < 1 || height < 1) {
       throw new Error('Image has invalid dimensions');
     }
     return { width, height };
@@ -193,8 +229,13 @@ export async function ingestFiles(fileList: FileList | File[]): Promise<IngestRe
 
   for (const file of files) {
     const classified = classifyFile(file);
-    const displayName =
-      file.name || (classified?.kind === 'pdf' ? 'document.pdf' : classified?.kind === 'image' ? 'image' : 'file');
+    const fallbackName =
+      classified?.kind === 'pdf'
+        ? 'document.pdf'
+        : classified?.kind === 'image'
+          ? 'image'
+          : 'file';
+    const displayName = sanitizeDisplayName(file.name, fallbackName);
 
     if (!classified) {
       warnings.push(`Skipped "${displayName}" — only PDF, JPG, and PNG files are supported.`);
@@ -239,7 +280,7 @@ export async function ingestFiles(fileList: FileList | File[]): Promise<IngestRe
           const proxy = await getPdfDocumentProxy(source);
           source.pageCount = proxy.numPages;
 
-          if (!Number.isFinite(source.pageCount) || source.pageCount < 1) {
+          if (!Number.isInteger(source.pageCount) || source.pageCount < 1) {
             source.pdfDocPromise = undefined;
             void proxy.destroy().catch(() => {});
             errors.push(`"${displayName}" has no pages and was skipped.`);
@@ -319,7 +360,9 @@ export async function ingestFiles(fileList: FileList | File[]): Promise<IngestRe
     store.addSourcesAndItems(newSources, newItems);
     // Inspect metadata asynchronously so large drops render immediately.
     for (const pdfSource of pendingMetadata) {
-      void inspectPdfMetadata(pdfSource);
+      void inspectPdfMetadata(pdfSource).catch(() => {
+        // Metadata inspection is strictly best-effort and must never surface unhandled rejections.
+      });
     }
   }
 

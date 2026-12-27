@@ -106,10 +106,18 @@ class WorkbenchStore {
       if (referenced.has(id)) continue;
       this.sources.delete(id);
       if (source.imageUrl) {
-        URL.revokeObjectURL(source.imageUrl);
+        const url = source.imageUrl;
+        source.imageUrl = undefined;
+        try {
+          URL.revokeObjectURL(url);
+        } catch {
+          // URL may already have been revoked.
+        }
       }
       if (source.pdfDocPromise) {
-        void source.pdfDocPromise
+        const docPromise = source.pdfDocPromise;
+        source.pdfDocPromise = undefined;
+        void docPromise
           .then((doc) => doc.destroy())
           .catch(() => {
             // Proxy failed to open; nothing to destroy.
@@ -219,6 +227,7 @@ class WorkbenchStore {
   }
 
   toggleSplitAfter(uid: string): void {
+    if (this.exportBusy) return;
     const idx = this.items.findIndex((item) => item.uid === uid);
     if (idx === -1 || idx === this.items.length - 1) return;
     if (this.splitAfterUids.has(uid)) {
@@ -230,8 +239,10 @@ class WorkbenchStore {
   }
 
   applySplitEveryN(n: number): number {
-    if (!Number.isFinite(n)) return this.getSplitGroups().length;
-    const step = Math.max(1, Math.floor(n));
+    if (this.exportBusy || !Number.isFinite(n) || n < 1) {
+      return this.getSplitGroups().length;
+    }
+    const step = Math.floor(n);
     this.splitAfterUids.clear();
     for (let i = step - 1; i < this.items.length - 1; i += step) {
       this.splitAfterUids.add(this.items[i].uid);
@@ -241,6 +252,7 @@ class WorkbenchStore {
   }
 
   applySplitBySource(): number {
+    if (this.exportBusy) return this.getSplitGroups().length;
     this.splitAfterUids.clear();
     for (let i = 0; i < this.items.length - 1; i += 1) {
       if (this.items[i].sourceId !== this.items[i + 1].sourceId) {
@@ -256,6 +268,9 @@ class WorkbenchStore {
    * Non-contiguous or overlapping ranges still work directly inside the Export modal.
    */
   applySplitCutRanges(spec: string): { ok: boolean; count?: number; error?: string } {
+    if (this.exportBusy) {
+      return { ok: false, error: 'Wait for the current export to finish.' };
+    }
     const { groups, error } = parseRangeGroups(spec, this.items.length);
     if (error) return { ok: false, error };
 
@@ -278,7 +293,7 @@ class WorkbenchStore {
         cuts.push(this.items[cursor - 1].uid);
       }
     }
-    if (cursor !== this.items.length) {
+    if (cursor > 0 && cursor < this.items.length) {
       cuts.push(this.items[cursor - 1].uid);
     }
 
@@ -289,23 +304,49 @@ class WorkbenchStore {
   }
 
   clearSplits(): void {
-    if (this.splitAfterUids.size === 0) return;
+    if (this.exportBusy || this.splitAfterUids.size === 0) return;
     this.splitAfterUids.clear();
     this.emit('splits');
   }
 
   addSourcesAndItems(newSources: SourceFile[], newItems: PageItem[]): void {
-    if (newItems.length === 0) return;
-    const referenced = new Set(newItems.map((item) => item.sourceId));
+    if (this.exportBusy || newItems.length === 0) return;
+    const sourceCandidates = new Map<string, SourceFile>();
     for (const source of newSources) {
-      if (!referenced.has(source.id)) continue;
+      if (source.id && source.pageCount > 0) {
+        sourceCandidates.set(source.id, source);
+      }
+    }
+
+    const existingUids = new Set(this.items.map((item) => item.uid));
+    const validItems: PageItem[] = [];
+    const referenced = new Set<string>();
+    for (const item of newItems) {
+      if (!item.uid || existingUids.has(item.uid)) continue;
+      const source = this.sources.get(item.sourceId) ?? sourceCandidates.get(item.sourceId);
+      if (!source) continue;
+      if (!Number.isInteger(item.pageIndex) || item.pageIndex < 0 || item.pageIndex >= source.pageCount) {
+        continue;
+      }
+      existingUids.add(item.uid);
+      referenced.add(item.sourceId);
+      validItems.push({
+        ...item,
+        rotation: normalizeRotation(item.rotation),
+        selected: Boolean(item.selected),
+      });
+    }
+    if (validItems.length === 0) return;
+
+    for (const [id, source] of sourceCandidates) {
+      if (!referenced.has(id) || this.sources.has(id)) continue;
       if (source.accentIndex === undefined) {
         source.accentIndex = this.nextAccent % SOURCE_ACCENTS.length;
         this.nextAccent += 1;
       }
-      this.sources.set(source.id, source);
+      this.sources.set(id, source);
     }
-    this.items.push(...newItems);
+    this.items.push(...validItems);
     this.pruneSplitCuts();
     this.emit('items');
   }
@@ -319,6 +360,7 @@ class WorkbenchStore {
   }
 
   toggleSelect(uid: string, shiftKey = false): void {
+    if (this.exportBusy) return;
     const targetIdx = this.items.findIndex((entry) => entry.uid === uid);
     if (targetIdx === -1) return;
 
@@ -343,6 +385,7 @@ class WorkbenchStore {
   }
 
   setSelect(uid: string, selected: boolean): void {
+    if (this.exportBusy) return;
     const item = this.items.find((entry) => entry.uid === uid);
     if (!item || item.selected === selected) return;
     item.selected = selected;
@@ -351,6 +394,7 @@ class WorkbenchStore {
   }
 
   selectAll(): void {
+    if (this.exportBusy) return;
     let changed = false;
     for (const item of this.items) {
       if (!item.selected) {
@@ -362,6 +406,7 @@ class WorkbenchStore {
   }
 
   clearSelection(): boolean {
+    if (this.exportBusy) return false;
     let changed = false;
     for (const item of this.items) {
       if (item.selected) {
@@ -375,6 +420,7 @@ class WorkbenchStore {
   }
 
   rotateItem(uid: string): boolean {
+    if (this.exportBusy) return false;
     const item = this.items.find((entry) => entry.uid === uid);
     if (!item) return false;
     this.pushUndo('rotate page');
@@ -384,6 +430,7 @@ class WorkbenchStore {
   }
 
   rotateSelected(): number {
+    if (this.exportBusy) return 0;
     const selected = this.items.filter((item) => item.selected);
     if (selected.length === 0) return 0;
     this.pushUndo(selected.length === 1 ? 'rotate page' : `rotate ${selected.length} pages`);
@@ -395,6 +442,7 @@ class WorkbenchStore {
   }
 
   deleteItem(uid: string): boolean {
+    if (this.exportBusy) return false;
     const idx = this.items.findIndex((entry) => entry.uid === uid);
     if (idx === -1) return false;
     this.pushUndo('delete page');
@@ -408,6 +456,7 @@ class WorkbenchStore {
   }
 
   deleteSelected(): number {
+    if (this.exportBusy) return 0;
     const count = this.selectedCount;
     if (count === 0) return 0;
     this.pushUndo(count === 1 ? 'delete page' : `delete ${count} pages`);
@@ -420,6 +469,7 @@ class WorkbenchStore {
   }
 
   removeSource(sourceId: string): number {
+    if (this.exportBusy) return 0;
     const matching = this.items.filter((item) => item.sourceId === sourceId);
     if (matching.length === 0) return 0;
     const sourceName = this.sources.get(sourceId)?.name ?? 'file';
@@ -433,6 +483,9 @@ class WorkbenchStore {
   }
 
   applySourceRange(sourceId: string, spec: string): { ok: boolean; kept?: number; error?: string } {
+    if (this.exportBusy) {
+      return { ok: false, error: 'Wait for the current export to finish.' };
+    }
     const source = this.sources.get(sourceId);
     if (!source) return { ok: false, error: 'File not found.' };
 
@@ -492,6 +545,7 @@ class WorkbenchStore {
   }
 
   reorderSources(orderedSourceIds: string[]): boolean {
+    if (this.exportBusy) return false;
     const currentGroups = this.getSourceGroups();
     if (orderedSourceIds.length !== currentGroups.length) return false;
     if (new Set(orderedSourceIds).size !== currentGroups.length) return false;
@@ -521,7 +575,7 @@ class WorkbenchStore {
   }
 
   clearAll(): number {
-    if (this.items.length === 0) return 0;
+    if (this.exportBusy || this.items.length === 0) return 0;
     const count = this.items.length;
     this.pushUndo('clear workspace');
     this.items = [];
@@ -533,6 +587,7 @@ class WorkbenchStore {
   }
 
   reorderItems(orderedUids: string[]): boolean {
+    if (this.exportBusy) return false;
     if (orderedUids.length !== this.items.length) return false;
     if (new Set(orderedUids).size !== this.items.length) return false;
     let changed = false;
@@ -560,9 +615,10 @@ class WorkbenchStore {
   }
 
   undo(): string | null {
+    if (this.exportBusy) return null;
     const entry = this.undoStack.pop();
     if (!entry) return null;
-    this.items = cloneItems(entry.items);
+    this.items = cloneItems(entry.items).filter((item) => this.sources.has(item.sourceId));
     this.splitAfterUids = new Set(entry.splitAfterUids);
     this.pruneSplitCuts();
     this.pruneSelectionAnchor();
@@ -572,7 +628,24 @@ class WorkbenchStore {
   }
 
   setOptions(patch: Partial<ExportOptions>): void {
-    this.options = { ...this.options, ...patch };
+    if (this.exportBusy) return;
+    const next: ExportOptions = {
+      scrubMetadata:
+        typeof patch.scrubMetadata === 'boolean'
+          ? patch.scrubMetadata
+          : this.options.scrubMetadata,
+      flattenForms:
+        typeof patch.flattenForms === 'boolean'
+          ? patch.flattenForms
+          : this.options.flattenForms,
+    };
+    if (
+      next.scrubMetadata === this.options.scrubMetadata &&
+      next.flattenForms === this.options.flattenForms
+    ) {
+      return;
+    }
+    this.options = next;
     this.emit('options');
   }
 

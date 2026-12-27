@@ -20,6 +20,7 @@ export class ExportModal {
   private backdrop: HTMLDivElement;
   private choiceGrid: HTMLDivElement;
   private filenameInput: HTMLInputElement;
+  private filenameHintEl: HTMLSpanElement;
   private filenameExtEl: HTMLSpanElement;
   private scrubInput: HTMLInputElement;
   private flattenInput: HTMLInputElement;
@@ -56,7 +57,7 @@ export class ExportModal {
       <h2 id="export-modal-title" class="font-display text-xl sm:text-2xl font-medium leading-tight tracking-tight text-ink">Export Workspace</h2>
     `;
     this.subtitleEl = document.createElement('p');
-    this.subtitleEl.className = 'mt-1 text-xs font-mono text-ink-soft';
+    this.subtitleEl.className = 'mt-1 text-xs font-mono text-ink-soft break-words';
     titleWrap.append(this.subtitleEl);
 
     const closeBtn = document.createElement('button');
@@ -89,11 +90,11 @@ export class ExportModal {
     filenameLabel.className = 'text-xs font-semibold text-ink';
     filenameLabel.textContent = 'File name';
 
-    const filenameHint = document.createElement('span');
-    filenameHint.className = 'font-mono text-[10px] font-medium text-ink-soft';
-    filenameHint.textContent = 'Optional · blank uses default';
+    this.filenameHintEl = document.createElement('span');
+    this.filenameHintEl.className = 'font-mono text-[10px] font-medium text-ink-soft';
+    this.filenameHintEl.textContent = 'Optional · blank uses default';
 
-    filenameHeader.append(filenameLabel, filenameHint);
+    filenameHeader.append(filenameLabel, this.filenameHintEl);
 
     const inputShell = document.createElement('div');
     inputShell.className =
@@ -107,6 +108,7 @@ export class ExportModal {
     this.filenameInput.maxLength = 120;
     this.filenameInput.className =
       'min-w-0 min-h-[40px] sm:min-h-0 flex-1 bg-transparent px-3.5 py-2.5 font-mono text-base sm:text-[13px] text-ink placeholder:text-ink-soft/70 focus-visible:outline-none disabled:opacity-50';
+    this.filenameInput.addEventListener('input', () => this.updateFilenameHint());
     this.filenameInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !this.primaryBtn.disabled) {
         e.preventDefault();
@@ -134,6 +136,10 @@ export class ExportModal {
     );
     this.scrubInput = scrub.input;
     this.scrubInput.addEventListener('change', () => {
+      if (store.exportBusy) {
+        this.scrubInput.checked = store.options.scrubMetadata;
+        return;
+      }
       store.setOptions({ scrubMetadata: this.scrubInput.checked });
     });
 
@@ -144,6 +150,10 @@ export class ExportModal {
     );
     this.flattenInput = flatten.input;
     this.flattenInput.addEventListener('change', () => {
+      if (store.exportBusy) {
+        this.flattenInput.checked = store.options.flattenForms;
+        return;
+      }
       store.setOptions({ flattenForms: this.flattenInput.checked });
     });
 
@@ -212,12 +222,28 @@ export class ExportModal {
     if (focusables.length === 0) return;
     const first = focusables[0];
     const last = focusables[focusables.length - 1];
-    if (e.shiftKey && document.activeElement === first) {
+    const active = document.activeElement;
+    if (!this.panel.contains(active)) {
+      e.preventDefault();
+      (e.shiftKey ? last : first).focus();
+    } else if (e.shiftKey && active === first) {
       e.preventDefault();
       last.focus();
-    } else if (!e.shiftKey && document.activeElement === last) {
+    } else if (!e.shiftKey && active === last) {
       e.preventDefault();
       first.focus();
+    }
+  }
+
+  private updateFilenameHint(): void {
+    const raw = this.filenameInput.value.trim();
+    const hasUnsafeChars = /[\\/:"*?<>|]|\.{2,}/.test(raw);
+    if (hasUnsafeChars) {
+      this.filenameHintEl.textContent = 'Unsafe characters will be cleaned';
+      this.filenameHintEl.className = 'font-mono text-[10px] font-semibold text-copper';
+    } else {
+      this.filenameHintEl.textContent = 'Optional · blank uses default';
+      this.filenameHintEl.className = 'font-mono text-[10px] font-medium text-ink-soft';
     }
   }
 
@@ -263,6 +289,7 @@ export class ExportModal {
     }
 
     this.filenameInput.value = '';
+    this.updateFilenameHint();
     this.openState = true;
     this.backdrop.classList.remove('hidden');
     this.backdrop.classList.add('flex');
@@ -282,8 +309,12 @@ export class ExportModal {
     document.body.classList.remove('overflow-hidden');
     const prev = this.lastFocused;
     this.lastFocused = null;
-    if (prev && prev.isConnected) {
-      prev.focus();
+    if (prev && prev.isConnected && !(prev instanceof HTMLButtonElement && prev.disabled)) {
+      try {
+        prev.focus();
+      } catch {
+        // Ignore non-focusable restoration targets.
+      }
     }
   }
 
@@ -307,6 +338,8 @@ export class ExportModal {
     this.subtitleEl.textContent = `${total} ${total === 1 ? 'page' : 'pages'} · ${files} ${files === 1 ? 'file' : 'files'}${selected > 0 ? ` · ${selected} selected` : ''}`;
     this.scrubInput.checked = store.options.scrubMetadata;
     this.flattenInput.checked = store.options.flattenForms;
+    this.scrubInput.disabled = store.exportBusy;
+    this.flattenInput.disabled = store.exportBusy;
 
     if (this.choice === 'selected' && selected === 0) {
       this.choice = 'all';
@@ -356,14 +389,15 @@ export class ExportModal {
     this.choiceGrid.replaceChildren();
     for (const card of cards) {
       const active = this.choice === card.id;
+      const cardDisabled = Boolean(card.disabled) || store.exportBusy;
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.role = 'radio';
       btn.setAttribute('aria-checked', String(active));
-      btn.disabled = Boolean(card.disabled);
+      btn.disabled = cardDisabled;
       btn.className = [
-        'btn-press flex flex-col gap-2 sm:gap-2.5 rounded-2xl border p-3.5 sm:p-4 text-left transition-all',
-        card.disabled
+        'btn-press flex min-w-0 flex-col gap-2 sm:gap-2.5 rounded-2xl border p-3.5 sm:p-4 text-left transition-all',
+        cardDisabled
           ? 'border-rule/60 bg-desk/35 opacity-55 cursor-not-allowed'
           : active
             ? 'border-forest bg-sage-wash ring-2 ring-forest shadow-[0_8px_22px_rgba(53,94,82,0.12)] cursor-pointer'
@@ -371,20 +405,20 @@ export class ExportModal {
       ].join(' ');
       btn.innerHTML = `
         <div class="flex items-center justify-between gap-2 w-full">
-          <span class="flex h-9 w-9 items-center justify-center rounded-xl ${active ? 'bg-forest text-[#D5EAE1]' : 'bg-desk/75 text-ink'}">
+          <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${active ? 'bg-forest text-[#D5EAE1]' : 'bg-desk/75 text-ink'}">
             ${card.icon}
           </span>
-          <span class="rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ${active ? 'bg-forest text-[#FCFBF7]' : 'bg-desk text-ink-soft'}">
+          <span class="rounded-full px-2 py-0.5 font-mono text-[10px] font-bold shrink-0 ${active ? 'bg-forest text-[#FCFBF7]' : 'bg-desk text-ink-soft'}">
             ${escapeHtml(card.badge)}
           </span>
         </div>
-        <div>
-          <div class="text-sm font-bold text-ink">${escapeHtml(card.title)}</div>
-          <p class="mt-0.5 text-xs text-ink-soft leading-snug">${escapeHtml(card.desc)}</p>
+        <div class="min-w-0 w-full">
+          <div class="text-sm font-bold text-ink break-words">${escapeHtml(card.title)}</div>
+          <p class="mt-0.5 text-xs text-ink-soft leading-snug break-words">${escapeHtml(card.desc)}</p>
         </div>
       `;
       btn.addEventListener('click', () => {
-        if (card.disabled) return;
+        if (card.disabled || store.exportBusy) return;
         this.choice = card.id;
         this.render();
         this.choiceGrid

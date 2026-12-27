@@ -20,16 +20,33 @@ function isTouchOrCompact(): boolean {
   );
 }
 
-function isHandleDragMode(): boolean {
-  return (
-    window.matchMedia('(pointer: coarse)').matches ||
-    window.matchMedia('(max-width: 639px)').matches
-  );
-}
-
 const ROW_GRAB_CLASSES = ['cursor-grab', 'active:cursor-grabbing'] as const;
-const GRIP_HANDLE_CLASSES = ['h-10', 'w-9', 'border-rule/80', 'bg-desk/70', 'text-ink-soft'] as const;
-const GRIP_DESKTOP_CLASSES = ['h-auto', 'w-auto', 'p-1', 'border-transparent', 'bg-transparent', 'text-ink-soft/60'] as const;
+const GRIP_HANDLE_CLASSES = [
+  'h-10',
+  'w-9',
+  'border-rule/80',
+  'bg-desk/70',
+  'text-ink-soft',
+  "after:content-['']",
+  'after:absolute',
+  'after:-inset-1.5',
+] as const;
+const GRIP_DESKTOP_CLASSES = [
+  'h-auto',
+  'w-auto',
+  'p-1',
+  'border-transparent',
+  'bg-transparent',
+  'text-ink-soft/60',
+] as const;
+
+function triggerHaptic(durationMs = 10): void {
+  try {
+    navigator.vibrate?.(durationMs);
+  } catch {
+    // Ignore browsers that block or do not support vibration.
+  }
+}
 
 function applyRowDragClasses(row: HTMLElement, grip: HTMLElement | null, handleMode: boolean): void {
   row.classList.toggle(ROW_GRAB_CLASSES[0], !handleMode);
@@ -47,8 +64,11 @@ export class MergeView {
   readonly element: HTMLDivElement;
   private listEl: HTMLDivElement;
   private sortable: Sortable;
+  private sortableHandleMode: boolean;
   private thumbnails = new ThumbnailRenderer();
   private canvasList: HTMLCanvasElement[] = [];
+  private coarseQuery: MediaQueryList;
+  private compactQuery: MediaQueryList;
 
   constructor() {
     this.element = document.createElement('div');
@@ -62,53 +82,145 @@ export class MergeView {
 
     this.element.append(this.listEl);
 
-    const handleMode = isHandleDragMode();
-    this.sortable = Sortable.create(this.listEl, {
-      animation: 200,
+    this.coarseQuery = window.matchMedia('(pointer: coarse)');
+    this.compactQuery = window.matchMedia('(max-width: 639px)');
+
+    this.sortableHandleMode = this.getHandleDragMode();
+    this.sortable = this.createSortable(this.sortableHandleMode);
+
+    const syncDragMode = () => this.applySortableOptions();
+    this.coarseQuery.addEventListener('change', syncDragMode);
+    this.compactQuery.addEventListener('change', syncDragMode);
+  }
+
+  private getHandleDragMode(): boolean {
+    return this.coarseQuery.matches || this.compactQuery.matches;
+  }
+
+  private createSortable(handleMode: boolean): Sortable {
+    return Sortable.create(this.listEl, {
+      animation: 220,
       easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
       ghostClass: 'card-ghost',
       chosenClass: 'card-chosen',
+      dragClass: 'card-drag',
+      fallbackClass: 'card-fallback',
+      forceFallback: true,
+      fallbackOnBody: true,
+      forceAutoScrollFallback: true,
+      disabled: store.exportBusy,
       handle: handleMode ? '.merge-drag-handle' : undefined,
       delay: 0,
-      touchStartThreshold: handleMode ? 4 : 0,
-      fallbackTolerance: handleMode ? 4 : 0,
+      touchStartThreshold: handleMode ? 3 : 0,
+      fallbackTolerance: handleMode ? 3 : 4,
       scroll: true,
-      scrollSensitivity: handleMode ? 72 : 48,
-      scrollSpeed: handleMode ? 14 : 10,
+      scrollSensitivity: handleMode ? 96 : 140,
+      scrollSpeed: handleMode ? 16 : 24,
       bubbleScroll: true,
+      removeCloneOnHide: true,
       filter: 'button, input, label, .no-drag',
       preventOnFilter: false,
-      onEnd: () => {
+      onStart: (evt) => {
         if (store.exportBusy) return;
+        document.documentElement.classList.add('is-sorting');
+        triggerHaptic(10);
+        // cloneNode(true) leaves <canvas> blank inside Sortable's fallback clone; copy pixels across.
+        const ghost = Sortable.ghost;
+        if (!ghost || ghost === evt.item) return;
+        const srcCanvas = evt.item.querySelector('canvas');
+        const ghostCanvas = ghost.querySelector('canvas');
+        if (
+          srcCanvas &&
+          ghostCanvas &&
+          srcCanvas.width > 0 &&
+          srcCanvas.height > 0
+        ) {
+          try {
+            ghostCanvas.width = srcCanvas.width;
+            ghostCanvas.height = srcCanvas.height;
+            const gCtx = ghostCanvas.getContext('2d');
+            if (gCtx) {
+              gCtx.imageSmoothingEnabled = true;
+              gCtx.imageSmoothingQuality = 'high';
+              gCtx.drawImage(srcCanvas, 0, 0);
+            }
+          } catch {
+            // Ignore canvas copy errors on constrained/tainted contexts.
+          }
+        }
+      },
+      onUnchoose: () => {
+        document.documentElement.classList.remove('is-sorting');
+      },
+      onEnd: () => {
+        document.documentElement.classList.remove('is-sorting');
         const orderedSourceIds = Array.from(this.listEl.children)
           .map((child) => (child as HTMLElement).dataset.sourceId)
           .filter((id): id is string => Boolean(id));
+        if (store.exportBusy) {
+          const currentIds = store.getSourceGroups().map((g) => g.source.id);
+          const diverged =
+            orderedSourceIds.length !== currentIds.length ||
+            orderedSourceIds.some((id, i) => id !== currentIds[i]);
+          if (diverged) this.sync('items');
+          return;
+        }
         if (store.reorderSources(orderedSourceIds)) {
+          triggerHaptic(10);
           showToast('Updated file order.', 'info', 2000);
+        } else {
+          const currentIds = store.getSourceGroups().map((g) => g.source.id);
+          const diverged =
+            orderedSourceIds.length !== currentIds.length ||
+            orderedSourceIds.some((id, i) => id !== currentIds[i]);
+          if (diverged) this.sync('items');
         }
       },
     });
-
-    const syncDragMode = () => this.applySortableOptions();
-    window.matchMedia('(pointer: coarse)').addEventListener('change', syncDragMode);
-    window.matchMedia('(max-width: 639px)').addEventListener('change', syncDragMode);
   }
 
   private applySortableOptions(): void {
-    const handleMode = isHandleDragMode();
-    this.sortable.option('handle', handleMode ? '.merge-drag-handle' : undefined);
-    this.sortable.option('delay', 0);
-    this.sortable.option('touchStartThreshold', handleMode ? 4 : 0);
-    this.sortable.option('fallbackTolerance', handleMode ? 4 : 0);
-    this.sortable.option('scroll', true);
-    this.sortable.option('scrollSensitivity', handleMode ? 72 : 48);
-    this.sortable.option('scrollSpeed', handleMode ? 14 : 10);
-    this.sortable.option('bubbleScroll', true);
+    const handleMode = this.getHandleDragMode();
+    if (handleMode !== this.sortableHandleMode) {
+      // Sortable computes nativeDraggable only in its constructor, so recreate on mode switch.
+      document.documentElement.classList.remove('is-sorting');
+      this.sortable.destroy();
+      this.sortableHandleMode = handleMode;
+      this.sortable = this.createSortable(handleMode);
+    }
 
     for (const child of Array.from(this.listEl.children)) {
       if (!(child instanceof HTMLElement)) continue;
       applyRowDragClasses(child, child.querySelector<HTMLElement>('.merge-drag-handle'), handleMode);
     }
+  }
+
+  private releaseCanvases(): void {
+    for (const canvas of this.canvasList) {
+      this.thumbnails.unobserve(canvas);
+      canvas.width = 0;
+      canvas.height = 0;
+    }
+    this.canvasList = [];
+  }
+
+  private revealMovedRow(sourceId: string, preferredControl: 'up' | 'down'): void {
+    window.requestAnimationFrame(() => {
+      const movedRow = Array.from(this.listEl.children).find(
+        (child): child is HTMLElement =>
+          child instanceof HTMLElement && child.dataset.sourceId === sourceId,
+      );
+      if (!movedRow) return;
+      movedRow.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      const primary = movedRow.querySelector<HTMLButtonElement>(
+        `[data-role="move-${preferredControl}"]`,
+      );
+      const fallback = movedRow.querySelector<HTMLButtonElement>(
+        `[data-role="move-${preferredControl === 'up' ? 'down' : 'up'}"]`,
+      );
+      const target = primary && !primary.disabled ? primary : fallback && !fallback.disabled ? fallback : null;
+      target?.focus({ preventScroll: true });
+    });
   }
 
   private setControlsBusy(busy: boolean): void {
@@ -133,7 +245,13 @@ export class MergeView {
     this.element.classList.toggle('hidden', !visible);
     this.applySortableOptions();
     this.sortable.option('disabled', store.exportBusy);
-    if (!visible) return;
+    if (!visible) {
+      if (store.items.length === 0 && this.canvasList.length > 0) {
+        this.releaseCanvases();
+        this.listEl.replaceChildren();
+      }
+      return;
+    }
 
     // Avoid tearing down DOM (and wiping typed range inputs) on unrelated store updates.
     if (
@@ -150,13 +268,10 @@ export class MergeView {
       return;
     }
 
-    for (const canvas of this.canvasList) {
-      this.thumbnails.unobserve(canvas);
-    }
-    this.canvasList = [];
+    this.releaseCanvases();
     this.listEl.replaceChildren();
 
-    const handleMode = isHandleDragMode();
+    const handleMode = this.getHandleDragMode();
     const groups = store.getSourceGroups();
     groups.forEach((group, idx) => {
       const { source, items } = group;
@@ -167,7 +282,7 @@ export class MergeView {
       row.className = [
         'relative flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3',
         'rounded-2xl border border-rule bg-surface p-3 sm:p-3.5',
-        'shadow-[0_2px_10px_rgba(27,23,20,0.05)] transition-all hover:border-[#B9AA91] hover:shadow-[0_8px_22px_rgba(27,23,20,0.1)]',
+        'shadow-[0_2px_10px_rgba(27,23,20,0.05)] transition-[border-color,box-shadow,background-color] hover:border-[#B9AA91] hover:shadow-[0_8px_22px_rgba(27,23,20,0.1)]',
       ].join(' ');
       row.style.touchAction = 'pan-y';
 
@@ -181,13 +296,14 @@ export class MergeView {
       grip.setAttribute('aria-label', 'Drag to reorder file');
       grip.title = 'Drag to reorder file';
       grip.className = [
-        'merge-drag-handle inline-flex shrink-0 items-center justify-center rounded-lg border',
+        'merge-drag-handle relative inline-flex shrink-0 items-center justify-center rounded-lg border',
         'cursor-grab active:cursor-grabbing active:bg-sage-wash active:text-forest transition-colors',
       ].join(' ');
       grip.style.touchAction = 'none';
       grip.style.userSelect = 'none';
       grip.style.setProperty('-webkit-user-select', 'none');
       grip.style.setProperty('-webkit-touch-callout', 'none');
+      grip.style.setProperty('-webkit-tap-highlight-color', 'transparent');
       grip.innerHTML = GRIP_ICON;
       applyRowDragClasses(row, grip, handleMode);
 
@@ -221,16 +337,28 @@ export class MergeView {
             canvas.classList.remove('opacity-0');
           }
         });
-      } else {
+      } else if (source.imageUrl) {
         const img = document.createElement('img');
-        img.src = source.imageUrl ?? '';
+        img.src = source.imageUrl;
         img.alt = '';
         img.draggable = false;
         img.className = 'max-w-full max-h-full w-auto h-auto object-contain';
         if (items[0].rotation !== 0) {
           img.style.transform = `rotate(${items[0].rotation}deg)`;
         }
+        img.onerror = () => {
+          if (!img.isConnected) return;
+          const fallback = document.createElement('span');
+          fallback.className = 'text-[9px] font-mono font-semibold text-ink-soft';
+          fallback.textContent = 'IMG';
+          thumbBox.replaceChildren(fallback);
+        };
         thumbBox.append(img);
+      } else {
+        const fallback = document.createElement('span');
+        fallback.className = 'text-[9px] font-mono font-semibold text-ink-soft';
+        fallback.textContent = 'IMG';
+        thumbBox.append(fallback);
       }
 
       const info = document.createElement('div');
@@ -284,6 +412,7 @@ export class MergeView {
         input.type = 'text';
         input.autocomplete = 'off';
         input.enterKeyHint = 'done';
+        input.maxLength = 200;
         input.placeholder = `1-${source.pageCount}`;
         input.title = `Keep specific pages from ${source.name} (e.g. 1-3, 5)`;
         input.ariaLabel = `Page range to keep from ${source.name}`;
@@ -339,6 +468,7 @@ export class MergeView {
 
       const upBtn = document.createElement('button');
       upBtn.type = 'button';
+      upBtn.dataset.role = 'move-up';
       upBtn.title = 'Move file up';
       upBtn.ariaLabel = `Move ${source.name} up`;
       upBtn.disabled = idx === 0;
@@ -346,14 +476,18 @@ export class MergeView {
         'btn-press flex h-9 w-10 sm:h-8 sm:w-8 items-center justify-center rounded-lg border border-rule bg-surface text-ink hover:bg-sage-wash hover:border-forest disabled:opacity-35 disabled:pointer-events-none cursor-pointer';
       upBtn.innerHTML = UP_ICON;
       upBtn.addEventListener('click', () => {
-        if (store.exportBusy) return;
+        if (store.exportBusy || idx === 0) return;
         const ids = groups.map((g) => g.source.id);
         [ids[idx - 1], ids[idx]] = [ids[idx], ids[idx - 1]];
-        store.reorderSources(ids);
+        if (store.reorderSources(ids)) {
+          triggerHaptic(8);
+          this.revealMovedRow(source.id, 'up');
+        }
       });
 
       const downBtn = document.createElement('button');
       downBtn.type = 'button';
+      downBtn.dataset.role = 'move-down';
       downBtn.title = 'Move file down';
       downBtn.ariaLabel = `Move ${source.name} down`;
       downBtn.disabled = idx === groups.length - 1;
@@ -361,10 +495,13 @@ export class MergeView {
         'btn-press flex h-9 w-10 sm:h-8 sm:w-8 items-center justify-center rounded-lg border border-rule bg-surface text-ink hover:bg-sage-wash hover:border-forest disabled:opacity-35 disabled:pointer-events-none cursor-pointer';
       downBtn.innerHTML = DOWN_ICON;
       downBtn.addEventListener('click', () => {
-        if (store.exportBusy) return;
+        if (store.exportBusy || idx === groups.length - 1) return;
         const ids = groups.map((g) => g.source.id);
         [ids[idx], ids[idx + 1]] = [ids[idx + 1], ids[idx]];
-        store.reorderSources(ids);
+        if (store.reorderSources(ids)) {
+          triggerHaptic(8);
+          this.revealMovedRow(source.id, 'down');
+        }
       });
 
       const removeBtn = document.createElement('button');
