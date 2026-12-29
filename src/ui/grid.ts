@@ -1210,6 +1210,8 @@ export class PageGrid {
     this.mobileRotateBtn.disabled = store.exportBusy || selected === 0;
     this.mobileDeleteBtn.disabled = store.exportBusy || selected === 0;
     this.mobileClearBtn.disabled = store.exportBusy || selected === 0;
+    this.addBtn.classList.toggle('hidden', !isMerge);
+    this.addBtn.classList.toggle('inline-flex', isMerge);
     this.addBtn.disabled = store.exportBusy;
     this.batchRotateBtn.title = isTouch
       ? 'Rotate selected 90° clockwise'
