@@ -2,7 +2,6 @@ import type { ToastTone } from '../types';
 import { stripUnsafeText } from '../utils/format';
 
 const MAX_TOAST_DURATION_MS = 60_000;
-const MOBILE_BAR_GAP_PX = 12;
 
 let container: HTMLDivElement | null = null;
 let activeToast: HTMLDivElement | null = null;
@@ -23,26 +22,6 @@ function ensureContainer(): HTMLDivElement {
   ].join(' ');
   document.body.append(container);
   return container;
-}
-
-function updateContainerOffset(root: HTMLDivElement): void {
-  const mobileBar = document.querySelector<HTMLElement>('.mobile-selection-bar');
-  if (!mobileBar || mobileBar.classList.contains('hidden')) {
-    root.style.bottom = '';
-    return;
-  }
-  const rect = mobileBar.getBoundingClientRect();
-  if (
-    rect.height <= 0 ||
-    rect.bottom <= 0 ||
-    rect.top >= window.innerHeight ||
-    rect.top < window.innerHeight * 0.45
-  ) {
-    root.style.bottom = '';
-    return;
-  }
-  const clearance = Math.ceil(window.innerHeight - rect.top + MOBILE_BAR_GAP_PX);
-  root.style.bottom = `max(${clearance}px, env(safe-area-inset-bottom))`;
 }
 
 const TONE_STYLES: Record<
@@ -89,7 +68,6 @@ export function showToast(message: string, tone: ToastTone = 'info', durationMs 
   }
   activeToast = null;
   root.replaceChildren();
-  updateContainerOffset(root);
 
   const style = TONE_STYLES[tone] ?? TONE_STYLES.info;
   const isError = tone === 'error';

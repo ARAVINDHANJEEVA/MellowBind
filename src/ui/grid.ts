@@ -29,12 +29,6 @@ const SCISSORS_ICON =
 const GRIP_ICON =
   '<svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
 
-const PREV_ICON =
-  '<svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>';
-
-const NEXT_ICON =
-  '<svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>';
-
 const GRID_ICON =
   '<svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>';
 
@@ -65,13 +59,6 @@ export class PageGrid {
   private batchGroupEl: HTMLDivElement;
   private batchRotateBtn: HTMLButtonElement;
   private batchDeleteBtn: HTMLButtonElement;
-  private mobileSelectionBar: HTMLDivElement;
-  private mobileSelectionChipEl: HTMLSpanElement;
-  private mobileMovePrevBtn: HTMLButtonElement;
-  private mobileMoveNextBtn: HTMLButtonElement;
-  private mobileRotateBtn: HTMLButtonElement;
-  private mobileDeleteBtn: HTMLButtonElement;
-  private mobileClearBtn: HTMLButtonElement;
   private modeBtns = new Map<WorkspaceMode, HTMLButtonElement>();
   private layoutSwitchEl: HTMLDivElement;
   private gridLayoutBtn: HTMLButtonElement;
@@ -291,7 +278,7 @@ export class PageGrid {
       isTouch ? 'Clear selection' : 'Clear selection (Esc)',
     );
     this.clearSelBtn.classList.remove('inline-flex', 'h-8', 'px-3');
-    this.clearSelBtn.classList.add('hidden', 'md:inline-flex', 'h-9', 'md:h-8', 'px-2.5', 'md:px-3');
+    this.clearSelBtn.classList.add('h-9', 'sm:h-8', 'px-2.5', 'sm:px-3');
     this.clearSelBtn.addEventListener('click', () => store.clearSelection());
 
     this.addBtn = this.makeToolbarButton('Add files', 'Add more PDFs, JPGs, or PNGs');
@@ -453,76 +440,12 @@ export class PageGrid {
 
     this.mergeView = new MergeView();
 
-    // Sticky mobile selection bar (shown on < md whenever pages are selected outside Merge mode).
-    this.mobileSelectionBar = document.createElement('div');
-    this.mobileSelectionBar.role = 'region';
-    this.mobileSelectionBar.ariaLabel = 'Selected page actions';
-    this.mobileSelectionBar.className =
-      'mobile-selection-bar hidden md:hidden sticky z-30 mt-4 items-center gap-1.5 rounded-2xl border border-rule bg-surface/95 backdrop-blur-md p-2 shadow-[0_12px_32px_rgba(27,23,20,0.16)]';
-
-    this.mobileSelectionChipEl = document.createElement('span');
-    this.mobileSelectionChipEl.className =
-      'inline-flex h-10 items-center rounded-xl bg-forest px-2.5 font-mono text-[11px] font-bold tabular-nums text-[#FCFBF7] whitespace-nowrap shrink-0';
-
-    const mobileBtnBase =
-      'btn-press inline-flex h-10 min-w-[36px] flex-1 items-center justify-center rounded-xl border cursor-pointer disabled:opacity-35 disabled:pointer-events-none';
-
-    this.mobileMovePrevBtn = document.createElement('button');
-    this.mobileMovePrevBtn.type = 'button';
-    this.mobileMovePrevBtn.ariaLabel = 'Move selected pages earlier';
-    this.mobileMovePrevBtn.title = 'Move earlier';
-    this.mobileMovePrevBtn.className = `${mobileBtnBase} border-rule bg-surface text-ink hover:bg-desk/60`;
-    this.mobileMovePrevBtn.innerHTML = PREV_ICON;
-    this.mobileMovePrevBtn.addEventListener('click', () => this.moveSelectedBy(-1));
-
-    this.mobileMoveNextBtn = document.createElement('button');
-    this.mobileMoveNextBtn.type = 'button';
-    this.mobileMoveNextBtn.ariaLabel = 'Move selected pages later';
-    this.mobileMoveNextBtn.title = 'Move later';
-    this.mobileMoveNextBtn.className = `${mobileBtnBase} border-rule bg-surface text-ink hover:bg-desk/60`;
-    this.mobileMoveNextBtn.innerHTML = NEXT_ICON;
-    this.mobileMoveNextBtn.addEventListener('click', () => this.moveSelectedBy(1));
-
-    this.mobileRotateBtn = document.createElement('button');
-    this.mobileRotateBtn.type = 'button';
-    this.mobileRotateBtn.ariaLabel = 'Rotate selected pages 90 degrees clockwise';
-    this.mobileRotateBtn.title = 'Rotate';
-    this.mobileRotateBtn.className = `${mobileBtnBase} border-forest-mid/35 bg-sage-wash text-forest hover:bg-forest hover:text-white`;
-    this.mobileRotateBtn.innerHTML = ROTATE_ICON;
-    this.mobileRotateBtn.addEventListener('click', () => callbacks.onRotateSelected());
-
-    this.mobileDeleteBtn = document.createElement('button');
-    this.mobileDeleteBtn.type = 'button';
-    this.mobileDeleteBtn.ariaLabel = 'Remove selected pages';
-    this.mobileDeleteBtn.title = 'Remove';
-    this.mobileDeleteBtn.className = `${mobileBtnBase} border-terracotta/35 bg-terracotta-wash text-terracotta hover:bg-terracotta hover:text-white`;
-    this.mobileDeleteBtn.innerHTML = DELETE_ICON;
-    this.mobileDeleteBtn.addEventListener('click', () => callbacks.onDeleteSelected());
-
-    this.mobileClearBtn = document.createElement('button');
-    this.mobileClearBtn.type = 'button';
-    this.mobileClearBtn.textContent = 'Clear';
-    this.mobileClearBtn.ariaLabel = 'Clear selection';
-    this.mobileClearBtn.className =
-      'btn-press inline-flex h-10 shrink-0 items-center justify-center rounded-xl border border-rule bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-desk/60 disabled:opacity-40 disabled:pointer-events-none cursor-pointer';
-    this.mobileClearBtn.addEventListener('click', () => store.clearSelection());
-
-    this.mobileSelectionBar.append(
-      this.mobileSelectionChipEl,
-      this.mobileMovePrevBtn,
-      this.mobileMoveNextBtn,
-      this.mobileRotateBtn,
-      this.mobileDeleteBtn,
-      this.mobileClearBtn,
-    );
-
     this.element.append(
       toolbar,
       this.splitBarEl,
       this.hintRowEl,
       this.gridEl,
       this.mergeView.element,
-      this.mobileSelectionBar,
     );
 
     this.sortableHandleMode = this.isHandleDragMode();
@@ -542,7 +465,7 @@ export class PageGrid {
       this.resizeRaf = 0;
     }
     this.stopEdgeScroll();
-    document.documentElement.classList.remove('is-sorting', 'has-mobile-selection-bar');
+    document.documentElement.classList.remove('is-sorting');
     this.sortable.destroy();
     this.cleanupAllCards();
   }
@@ -680,70 +603,6 @@ export class PageGrid {
     this.updateToolbar();
   }
 
-  private canMoveSelected(delta: -1 | 1): boolean {
-    const items = store.items;
-    if (items.length < 2) return false;
-    if (delta === -1) {
-      for (let i = 1; i < items.length; i += 1) {
-        if (items[i].selected && !items[i - 1].selected) return true;
-      }
-      return false;
-    }
-    for (let i = items.length - 2; i >= 0; i -= 1) {
-      if (items[i].selected && !items[i + 1].selected) return true;
-    }
-    return false;
-  }
-
-  private moveSelectedBy(delta: -1 | 1): void {
-    if (store.exportBusy || store.mode === 'split') return;
-    const items = store.items;
-    if (items.length < 2) return;
-    const next = items.map((it) => it.uid);
-    const selected = items.map((it) => it.selected);
-    if (!selected.some(Boolean)) return;
-
-    if (delta === -1) {
-      for (let i = 1; i < next.length; i += 1) {
-        if (selected[i] && !selected[i - 1]) {
-          [next[i - 1], next[i]] = [next[i], next[i - 1]];
-          [selected[i - 1], selected[i]] = [selected[i], selected[i - 1]];
-        }
-      }
-    } else {
-      for (let i = next.length - 2; i >= 0; i -= 1) {
-        if (selected[i] && !selected[i + 1]) {
-          [next[i], next[i + 1]] = [next[i + 1], next[i]];
-          [selected[i], selected[i + 1]] = [selected[i + 1], selected[i]];
-        }
-      }
-    }
-    const movedUids: string[] = [];
-    for (let i = 0; i < next.length; i += 1) {
-      if (selected[i]) movedUids.push(next[i]);
-    }
-    if (!store.reorderItems(next)) return;
-
-    this.haptic(6);
-    const focusUid = delta === -1 ? movedUids[0] : movedUids[movedUids.length - 1];
-    for (const uid of movedUids) {
-      const card = this.cardMap.get(uid);
-      if (card) this.flashMovedCard(card);
-    }
-    if (focusUid) {
-      const targetCard = this.cardMap.get(focusUid);
-      if (targetCard) {
-        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        window.requestAnimationFrame(() => {
-          targetCard.scrollIntoView({
-            behavior: reducedMotion ? 'auto' : 'smooth',
-            block: 'nearest',
-          });
-        });
-      }
-    }
-  }
-
   private makeToolbarButton(label: string, title: string): HTMLButtonElement {
     const btn = document.createElement('button');
     btn.type = 'button';
@@ -763,7 +622,6 @@ export class PageGrid {
     this.element.classList.toggle('hidden', !hasItems);
 
     if (!hasItems) {
-      document.documentElement.classList.remove('has-mobile-selection-bar');
       this.cleanupAllCards();
       this.updateToolbar();
       this.mergeView.sync(reason);
@@ -1149,7 +1007,6 @@ export class PageGrid {
     const files = store.activeSourceCount;
     const selected = store.selectedCount;
     const isMerge = store.mode === 'merge';
-    const isSplit = store.mode === 'split';
     const isTouch = this.coarsePointerQuery.matches;
 
     for (const [id, btn] of this.modeBtns) {
@@ -1165,15 +1022,11 @@ export class PageGrid {
     const showBatch = selected > 0 && !isMerge;
     if (showBatch) {
       this.selectionChipEl.textContent = `${selected} selected`;
-      this.mobileSelectionChipEl.textContent = `${selected} sel`;
     }
-    this.selectionChipEl.classList.toggle('hidden', true);
-    this.selectionChipEl.classList.toggle('md:inline-flex', showBatch);
-    this.batchGroupEl.classList.toggle('hidden', true);
-    this.batchGroupEl.classList.toggle('md:flex', showBatch);
-    this.mobileSelectionBar.classList.toggle('hidden', !showBatch);
-    this.mobileSelectionBar.classList.toggle('flex', showBatch);
-    document.documentElement.classList.toggle('has-mobile-selection-bar', showBatch);
+    this.selectionChipEl.classList.toggle('hidden', !showBatch);
+    this.selectionChipEl.classList.toggle('inline-flex', showBatch);
+    this.batchGroupEl.classList.toggle('hidden', !showBatch);
+    this.batchGroupEl.classList.toggle('flex', showBatch);
 
     const undoLabel = store.nextUndoLabel;
     this.undoBtn.disabled = !store.canUndo || store.exportBusy;
@@ -1199,17 +1052,12 @@ export class PageGrid {
 
     this.selectAllBtn.classList.toggle('hidden', isMerge);
     this.selectAllBtn.classList.toggle('inline-flex', !isMerge);
-    this.clearSelBtn.classList.toggle('hidden', true);
-    this.clearSelBtn.classList.toggle('md:inline-flex', !isMerge);
+    this.clearSelBtn.classList.toggle('hidden', !showBatch);
+    this.clearSelBtn.classList.toggle('inline-flex', showBatch);
     this.selectAllBtn.disabled = store.exportBusy || total === 0 || selected === total;
     this.clearSelBtn.disabled = store.exportBusy || selected === 0;
     this.batchRotateBtn.disabled = store.exportBusy || selected === 0;
     this.batchDeleteBtn.disabled = store.exportBusy || selected === 0;
-    this.mobileMovePrevBtn.disabled = store.exportBusy || isSplit || !this.canMoveSelected(-1);
-    this.mobileMoveNextBtn.disabled = store.exportBusy || isSplit || !this.canMoveSelected(1);
-    this.mobileRotateBtn.disabled = store.exportBusy || selected === 0;
-    this.mobileDeleteBtn.disabled = store.exportBusy || selected === 0;
-    this.mobileClearBtn.disabled = store.exportBusy || selected === 0;
     this.addBtn.classList.toggle('hidden', !isMerge);
     this.addBtn.classList.toggle('inline-flex', isMerge);
     this.addBtn.disabled = store.exportBusy;
