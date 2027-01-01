@@ -57,15 +57,6 @@ npm run build
 npm run preview
 ```
 
-## GitHub Pages Deployment
-
-MellowBind ships with `base: './'` in `vite.config.ts` and a ready-to-use GitHub Actions workflow at [.github/workflows/deploy.yml](./.github/workflows/deploy.yml).
-
-1. Push this repository to GitHub with `main` as the default branch.
-2. Open **Settings → Pages** and set **Source** to **GitHub Actions**.
-3. Push to `main` (or trigger the **Deploy MellowBind to GitHub Pages** workflow manually via `workflow_dispatch`).
-4. The workflow installs dependencies with `npm ci`, runs `npm run build`, uploads `dist/`, and deploys to `https://<username>.github.io/<repo>/`.
-
 ## Tech Stack
 
 - Vite + Vanilla TypeScript + Tailwind CSS v4
